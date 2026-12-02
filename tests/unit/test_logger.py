@@ -62,3 +62,16 @@ def test_simulation_logger_updates_informe_after_each_iteration(
 
     log_text = (logger.log_dir / "execution.log").read_text(encoding="utf-8")
     assert "ITERACION | 0001 |" in log_text
+
+
+def test_export_experiment_summary_writes_session_folder(tmp_path, monkeypatch) -> None:
+    monkeypatch.chdir(tmp_path)
+    logger = SimulationLogger(run_name="gui_session", text_every=5, informe_every=20)
+    path = logger.export_experiment_summary(1, {"nombre": "EXP1", "resultados": []})
+    assert path.parent.parent.name == "experimentos"
+    assert path.name == "exp1.json"
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    assert payload["index"] == 1
+    assert payload["result"]["nombre"] == "EXP1"
+    log_text = (logger.log_dir / "execution.log").read_text(encoding="utf-8")
+    assert "EXPORTACION | experimentos/" in log_text

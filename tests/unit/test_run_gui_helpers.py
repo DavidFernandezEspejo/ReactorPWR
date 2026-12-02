@@ -2,8 +2,14 @@ import numpy as np
 import pytest
 
 from src.models.entities import CoreState
-from src.scripts.run_gui import _manual_physics_step, _reset_live
+from src.scripts.run_gui import (
+    _manual_physics_step,
+    _reset_live,
+    enqueue_experiment_tick,
+    enqueue_manual_step,
+)
 from src.utils.logger import SimulationLogger
+from src.visualization.experiment_panel import ExperimentTour
 from src.visualization.live_experiments import LiveExperimentSession
 
 
@@ -149,3 +155,30 @@ def test_live_scram_recovers_when_temp_cools() -> None:
     assert state.coolant_temp_celsius < SCRAM_RESET_C
     assert state.scram_active is False
     assert state.control_rods_pct < 100.0
+
+
+def test_manual_step_advances_through_event_queue(tmp_path, monkeypatch) -> None:
+    monkeypatch.chdir(tmp_path)
+    np.random.seed(2)
+    state, engine = _reset_live(SimulationLogger("manual_des"))
+    before = state.sim_time
+    enqueue_manual_step(engine, state, 0.2)
+    assert engine.step() is True
+    assert state.sim_time == pytest.approx(before + 0.2)
+    log_text = (engine.logger.log_dir / "execution.log").read_text(encoding="utf-8")
+    assert "EVENTO | PasoManual" not in log_text
+    assert "ITERACION" in log_text
+
+
+def test_experiment_tick_is_one_event(tmp_path, monkeypatch) -> None:
+    monkeypatch.chdir(tmp_path)
+    np.random.seed(1)
+    state, engine = _reset_live(SimulationLogger("exp_des"))
+    tour = ExperimentTour.build()
+    tour.jump_to(1, state)
+    enqueue_experiment_tick(engine, tour, state, 0.2)
+    assert engine.step() is True
+    assert tour.session is not None
+    assert tour.session.total_steps == 1
+    log_text = (engine.logger.log_dir / "execution.log").read_text(encoding="utf-8")
+    assert "EVENTO | TickExperimento" not in log_text

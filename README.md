@@ -43,7 +43,7 @@ Binario local (opcional, solo en esta maquina):
 
 ```bash
 .venv/bin/pip install pyinstaller
-.venv/bin/pyinstaller --noconfirm --clean --onefile --windowed --name ReactorPWR --paths . --hidden-import=pygame --collect-binaries pygame run_reactor.py
+.venv/bin/pyinstaller --noconfirm --clean --onefile --windowed --name ReactorPWR --icon assets/reactorpwr.ico --paths . --hidden-import=pygame --collect-binaries pygame run_reactor.py
 ./ReactorPWR.sh
 ```
 
@@ -63,7 +63,7 @@ Ejecutable `.exe` (opcional):
 
 ```powershell
 pip install pyinstaller
-.\.venv\Scripts\pyinstaller.exe --noconfirm --clean --onefile --windowed --name ReactorPWR --paths . --hidden-import=pygame --collect-binaries pygame run_reactor.py
+.\.venv\Scripts\pyinstaller.exe --noconfirm --clean --onefile --windowed --name ReactorPWR --icon assets/reactorpwr.ico --paths . --hidden-import=pygame --collect-binaries pygame run_reactor.py
 .\ReactorPWR.bat
 ```
 

@@ -24,7 +24,11 @@ from src.core.physics import (
     simulate_neutron_batch,
 )
 from src.models.entities import CoreState
-from src.utils.logger import SimulationLogger
+from src.scripts.validate_experiments_report import (
+    charts_from_live_results,
+    write_charts_html,
+)
+from src.utils.logger import SimulationLogger, resolve_logs_root
 from src.visualization.core_views import MAX_VISIBLE_NEUTRONS
 from src.visualization.dashboard import ReactorDashboard
 from src.visualization.experiment_panel import ExperimentTour
@@ -44,6 +48,42 @@ def _reset_live(logger: SimulationLogger) -> tuple[CoreState, EventEngine]:
         scram_active=False,
     )
     return state, EventEngine(state=state, logger=logger)
+
+
+def enqueue_manual_step(engine: EventEngine, state: CoreState, dt: float) -> None:
+    """El paso manual entra en la cola DES; el reloj lo avanza ``step``."""
+    engine.schedule_event(
+        dt=dt,
+        nombre="PasoManual",
+        callback=partial(_manual_physics_step, state),
+    )
+
+
+def _tick_experiment(tour: ExperimentTour, state: CoreState) -> None:
+    tour.tick(state)
+
+
+def enqueue_experiment_tick(
+    engine: EventEngine, tour: ExperimentTour, state: CoreState, dt: float
+) -> None:
+    """Un tick de EXP es un suceso, la misma fisica que antes."""
+    engine.schedule_event(
+        dt=dt,
+        nombre="TickExperimento",
+        callback=partial(_tick_experiment, tour, state),
+    )
+
+
+def publish_experiment_charts(
+    logger: SimulationLogger, results: dict[int, dict]
+) -> None:
+    if not results:
+        return
+    write_charts_html(
+        charts_from_live_results(results),
+        resolve_logs_root() / "validacion" / "graficas_validacion.html",
+    )
+    logger.log_event("EXPORTACION", "validacion/graficas_validacion.html")
 
 
 def _clear_view(dashboard: ReactorDashboard) -> None:
@@ -94,6 +134,8 @@ def main() -> None:
     message = "Baja el slider (x0.05) para ver barras/neutrones con calma"
     last_scram = state.scram_active
     last_exp_phase: tuple[int, int] | None = None
+    finished_results: dict[int, dict] = {}
+    exported_result_ids: set[int] = set()
 
     while running:
         dashboard.mode = mode
@@ -224,8 +266,8 @@ def main() -> None:
         steps = 0
         while physics_accum >= physics_dt and steps < 1:
             if mode == "experiments":
-                still = tour.tick(state)
-                logger.log_state(state.model_dump())
+                enqueue_experiment_tick(engine, tour, state, physics_dt)
+                engine.step()
                 if tour.session is not None:
                     phase_key = (tour.session.index, tour.session.phase_i)
                     if phase_key != last_exp_phase:
@@ -234,26 +276,30 @@ def main() -> None:
                             f"EXP{tour.session.index} fase {tour.session.phase_i + 1}",
                             tour.session.banner or tour.session.title,
                         )
+                active = tour.active
                 if (
-                    not still
-                    and tour.active is not None
-                    and tour.active.status == "done"
+                    active is not None
+                    and active.status == "done"
+                    and active.result is not None
+                    and id(active.result) not in exported_result_ids
                 ):
+                    exported_result_ids.add(id(active.result))
+                    finished_results[active.index] = active.result
                     message = (
-                        f"Experimento {tour.active.index} terminado. "
+                        f"Experimento {active.index} terminado. "
                         "Pulsa N o EXP para continuar."
                     )
                     logger.log_phase(
-                        f"EXP{tour.active.index} fin",
-                        str(tour.active.result)[:180],
+                        f"EXP{active.index} fin",
+                        str(active.result)[:180],
                     )
                     logger.log_state(state.model_dump(), force_text=True)
                     logger.export_telemetry()
+                    logger.export_experiment_summary(active.index, active.result)
+                    publish_experiment_charts(logger, finished_results)
             elif not auto_control:
-                _manual_physics_step(state)
-                engine.reloj_global_t += physics_dt
-                state.sim_time = engine.reloj_global_t
-                logger.log_state(state.model_dump())
+                enqueue_manual_step(engine, state, physics_dt)
+                engine.step()
             else:
                 engine.schedule_event(
                     dt=physics_dt,
@@ -281,6 +327,7 @@ def main() -> None:
             steps += 1
 
     logger.export_telemetry()
+    publish_experiment_charts(logger, finished_results)
     dashboard.close()
 
 

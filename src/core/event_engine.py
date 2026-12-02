@@ -5,6 +5,11 @@ from src.events.base_event import Evento
 from src.models.entities import CoreState
 from src.utils.logger import SimulationLogger
 
+# Pasos de rutina: avanzan el reloj, pero no son hitos del informe.
+_ROUTINE_EVENTS = frozenset(
+    {"CicloTermicoNeutronico", "TickExperimento", "PasoManual"}
+)
+
 
 class EventEngine:
     """Orquestador de tiempo discreto basado en cola de prioridades."""
@@ -51,7 +56,7 @@ class EventEngine:
         # Ejecutar el suceso
         evento.ejecutar()
         # Ciclo termico rutinario: solo iteracion. Otros eventos: hito + estado.
-        if evento.nombre != "CicloTermicoNeutronico":
+        if evento.nombre not in _ROUTINE_EVENTS:
             self.logger.log_event(evento.nombre, f"t={self.reloj_global_t:.6f} s")
         self.logger.log_state(self.state.model_dump())
 

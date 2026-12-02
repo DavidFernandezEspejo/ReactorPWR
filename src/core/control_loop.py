@@ -11,6 +11,8 @@ from src.models.entities import CoreState
 
 # Fuente minima academica (pocos neutrones, visibles).
 SOURCE_NEUTRONS_LIVE = 12
+# Suelo didactico: tras el SCRAM se siguen dibujando unas pocas particulas.
+# No congela el nucleo; la poblacion y el calor siguen la fisica del paso.
 SOURCE_NEUTRONS_SCRAM = 4
 MAX_POPULATION = 40
 

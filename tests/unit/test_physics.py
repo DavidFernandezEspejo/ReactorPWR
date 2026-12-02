@@ -124,3 +124,14 @@ def test_mean_neutron_lifetime_positive():
     np.random.seed(1)
     lifetime = estimate_mean_neutron_lifetime(sample_size=500)
     assert lifetime > 0.0
+
+
+def test_classify_neutron_interaction_three_ways():
+    from src.core.physics import classify_neutron_interaction, uniform_01
+
+    assert classify_neutron_interaction(0.0, 0.4, 0.8) == "fision"
+    assert classify_neutron_interaction(0.5, 0.4, 0.8) == "captura"
+    assert classify_neutron_interaction(0.95, 0.4, 0.8) == "fuga"
+    np.random.seed(4)
+    sample = uniform_01()
+    assert 0.0 <= sample < 1.0

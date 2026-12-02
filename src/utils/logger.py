@@ -189,3 +189,21 @@ class SimulationLogger:
         )
         self._flush()
         return json_path
+
+    def experiment_session_dir(self) -> Path:
+        """Carpeta de experimentos de esta misma sesion (no solo simulaciones/)."""
+        dest = self.logs_root / "experimentos" / self.log_dir.name
+        dest.mkdir(parents=True, exist_ok=True)
+        return dest
+
+    def export_experiment_summary(self, index: int, result: dict[str, Any]) -> Path:
+        """Vuelca el resultado de un EXP al cerrar esa fase de la sesion."""
+        dest = self.experiment_session_dir()
+        path = dest / f"exp{index}.json"
+        payload = {"index": index, "result": result}
+        path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+        self.logger.info(
+            f"EXPORTACION | experimentos/{self.log_dir.name}/exp{index}.json"
+        )
+        self._flush()
+        return path

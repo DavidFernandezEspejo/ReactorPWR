@@ -24,6 +24,27 @@ NEUTRONS_PER_FISSION = 3
 P_FISION_BASE = 0.45
 P_FUGA_BASE = 0.15
 P_CAPTURA_BASE = 0.35
+
+
+def uniform_01() -> float:
+    """Muestra de la uniforme U(0, 1), generador base del temario."""
+    return float(np.random.random())
+
+
+def classify_neutron_interaction(
+    dado: float, p_fision: float, p_fision_captura: float
+) -> str:
+    """Variable categórica fisión / captura / fuga a partir de una U(0, 1)."""
+    if dado < p_fision:
+        return "fision"
+    if dado < p_fision_captura:
+        return "captura"
+    return "fuga"
+
+
+def sample_exponential(mean_s: float, size: int) -> Any:
+    """Muestras exponenciales de tiempo de vuelo / vida media."""
+    return np.random.exponential(mean_s, size=size)
 # Las barras transfieren probabilidad de fisión a captura (PDF: bloquear nuevas fisiones).
 ROD_FISSION_SUPPRESSION = 0.90
 
@@ -56,6 +77,8 @@ def _simulate_neutron_batch_kernel(
     destruidos = 0
 
     for _ in range(initial_neutrons):
+        # Misma regla que classify_neutron_interaction(uniform_01(), ...).
+        # Inline por numba: no puede llamar al helper de Python.
         dado = np.random.random()
         if dado < p_fision:
             producidos += NEUTRONS_PER_FISSION
@@ -112,7 +135,7 @@ def estimate_mean_neutron_lifetime(
     """Tiempo medio de vuelo entre colisiones (Experimento 2 / cuestión 2)."""
     if sample_size <= 0:
         return 0.0
-    flights = np.random.exponential(mean_flight_s, size=sample_size)
+    flights = sample_exponential(mean_flight_s, sample_size)
     return float(np.mean(flights))
 
 
