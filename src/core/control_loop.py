@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 from src.core.physics import (
+    NOMINAL_MEAN_FLIGHT_S,
     calculate_keff,
     calculate_thermodynamics,
-    simulate_neutron_batch,
+    simulate_neutron_generation,
 )
 from src.models.entities import CoreState
 
@@ -37,13 +38,16 @@ def apply_population_delta(state: CoreState, producidos: int, destruidos: int) -
     )
 
 
-def apply_thermal_neutron_step(state: CoreState) -> None:
-    """Aplica un ciclo térmico-neutrónico sobre el estado del reactor."""
+def apply_thermal_neutron_step(state: CoreState) -> float:
+    """Aplica un ciclo y devuelve el vuelo medio de los neutrones de ese ciclo.
+
+    Quien agenda el suceso usa este valor como salto de reloj.
+    """
     floor = SOURCE_NEUTRONS_SCRAM if state.scram_active else SOURCE_NEUTRONS_LIVE
     state.active_neutrons = max(state.active_neutrons, floor)
     state.active_neutrons = min(state.active_neutrons, MAX_POPULATION)
 
-    producidos, destruidos = simulate_neutron_batch(
+    producidos, destruidos, flight_sum, sampled = simulate_neutron_generation(
         initial_neutrons=state.active_neutrons,
         control_rods_pct=state.control_rods_pct,
         scram_active=state.scram_active,
@@ -77,3 +81,7 @@ def apply_thermal_neutron_step(state: CoreState) -> None:
             state.control_rods_pct = min(100.0, state.control_rods_pct + ROD_STEP_PCT)
         elif state.keff < 0.97:
             state.control_rods_pct = max(0.0, state.control_rods_pct - ROD_STEP_PCT)
+
+    if sampled <= 0 or flight_sum <= 0.0:
+        return NOMINAL_MEAN_FLIGHT_S
+    return flight_sum / sampled

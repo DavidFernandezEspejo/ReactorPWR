@@ -5,6 +5,13 @@ from src.events.base_event import Evento
 from src.models.entities import CoreState
 from src.utils.logger import SimulationLogger
 
+# Sucesos de cada paso. El informe guarda el estado, no una linea EVENTO por ciclo.
+_ROUTINE_EVENTS = {
+    "CicloTermicoNeutronico",
+    "PasoManual",
+    "TickExperimento",
+}
+
 
 class EventEngine:
     """Orquestador de tiempo discreto basado en cola de prioridades."""
@@ -39,6 +46,10 @@ class EventEngine:
             (evento.tiempo_ejecucion, self._event_counter, evento),
         )
 
+    def clear(self) -> None:
+        """Vaciar la agenda al cambiar de modo. El modo nuevo cita su primer suceso."""
+        self.event_queue.clear()
+
     def step(self) -> bool:
         """Procesar el siguiente suceso más cercano en el tiempo."""
         if not self.event_queue:
@@ -51,7 +62,7 @@ class EventEngine:
         # Ejecutar el suceso
         evento.ejecutar()
         # Ciclo termico rutinario: solo iteracion. Otros eventos: hito + estado.
-        if evento.nombre != "CicloTermicoNeutronico":
+        if evento.nombre not in _ROUTINE_EVENTS:
             self.logger.log_event(evento.nombre, f"t={self.reloj_global_t:.6f} s")
         self.logger.log_state(self.state.model_dump())
 

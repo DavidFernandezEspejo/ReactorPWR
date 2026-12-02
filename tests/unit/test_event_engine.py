@@ -38,6 +38,13 @@ def test_event_engine_executes_scheduled_event_and_updates_time() -> None:
     assert logger.states and logger.states[0]["sim_time"] == 0.5
 
 
+def test_clear_drops_pending_events() -> None:
+    engine = EventEngine(state=CoreState(), logger=DummyLogger())
+    engine.schedule_event(dt=1.0, nombre="Pendiente", callback=lambda: None)
+    engine.clear()
+    assert engine.step() is False
+
+
 def test_event_engine_preserves_order_for_same_timestamp() -> None:
     state = CoreState()
     engine = EventEngine(state=state, logger=DummyLogger())

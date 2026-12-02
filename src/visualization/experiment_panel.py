@@ -130,7 +130,7 @@ class ExperimentTour:
             lines = [f"Potencia media: {r.get('potencia_media_mwe', 0):.2f} MWe"]
             for m in r.get("muestras", []):
                 lines.append(
-                    f"vuelo {m['mean_flight_s']:.1e}s -> {m['mwe']:.2f} MWe"
+                    f"vuelo {m['mean_flight_s']:.1e}s vida {m.get('vida_media_s', 0):.2e}s"
                 )
             return lines
         if step.index == 3:

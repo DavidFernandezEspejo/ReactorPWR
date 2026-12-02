@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 
 from src.core.control_loop import apply_thermal_neutron_step
 from src.core.physics import (
@@ -7,6 +8,7 @@ from src.core.physics import (
     estimate_mean_neutron_lifetime,
     interaction_probabilities,
     simulate_neutron_batch,
+    simulate_neutron_generation,
 )
 from src.models.entities import CoreState
 
@@ -124,3 +126,15 @@ def test_mean_neutron_lifetime_positive():
     np.random.seed(1)
     lifetime = estimate_mean_neutron_lifetime(sample_size=500)
     assert lifetime > 0.0
+
+
+def test_generation_flight_is_the_mean_of_its_neutrons():
+    np.random.seed(4)
+    _prod, destruidos, flight_sum, sampled = simulate_neutron_generation(
+        3000,
+        control_rods_pct=40.0,
+        mean_flight_s=2e-4,
+    )
+    assert sampled == 3000
+    assert destruidos == 3000
+    assert flight_sum / sampled == pytest.approx(2e-4, rel=0.15)

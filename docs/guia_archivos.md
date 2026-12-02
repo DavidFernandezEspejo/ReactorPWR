@@ -1,8 +1,8 @@
 # Guía exhaustiva de archivos — ReactorPWR
 
-Documento de defensa: no solo “para qué sirve el fichero”, sino **qué harías tú en el código**, función a función / bloque a bloque.
+Recorrido de los ficheros del repositorio: qué hace cada uno y qué bloque de código lo implementa.
 
-Si el profesor pregunta *“¿qué hace esta línea?”*, aquí tienes el guion.
+La especificación del modelo es [`especificacion_actualizada.md`](especificacion_actualizada.md). El mapa corto de ejecución es [`como_corre_la_aplicacion.md`](como_corre_la_aplicacion.md).
 
 ---
 
@@ -19,10 +19,10 @@ Cuando alguien lanza la app:
 3. Entra en un `while running:`:
    - dibuja (`dashboard.render`),
    - lee teclas/botones,
-   - si no está en pausa, avanza **un paso de física** (LIVE vía eventos, EXP vía `tour.tick`, manual vía función propia).
+   - si no está en pausa, `EventEngine.step` ejecuta el suceso ya citado (ciclo automático, paso manual o tick de experimento). El suceso, al terminar, cita el siguiente con la media de vuelo.
 4. Al salir, exporta telemetría y cierra pygame.
 
-**Frase:** la GUI solo pinta y recoge input; el modelo vive en `CoreState` + física + (en LIVE) cola de eventos.
+La interfaz pinta y recoge la entrada. El modelo vive en `CoreState`, la física y la cola de eventos. Los tres modos de avance de la ventana pasan por esa cola.
 
 ---
 
@@ -36,7 +36,7 @@ if __name__ == "__main__":
     main()
 ```
 
-- **Qué escribiste tú:** un lanzador mínimo para que PyInstaller y el `.bat` tengan un solo fichero de entrada.
+- **Función:** lanzador mínimo para que PyInstaller y el `.bat` tengan un solo fichero de entrada.
 - **Por qué no pone lógica aquí:** para no mezclar empaquetado con el simulador.
 
 ## `ReactorPWR.bat`
@@ -53,7 +53,7 @@ if __name__ == "__main__":
 
 **Idea:** “en este instante, ¿cómo está el reactor?”
 
-Campos que defines:
+Campos:
 
 | Campo | Significado |
 |---|---|
@@ -83,7 +83,7 @@ SI NO, y barras < 100 %:
 
 Usa `object.__setattr__` porque estás dentro del validador y no quieres bucles raros de asignación.
 
-**Qué decir:** “El SCRAM por temperatura está acoplado al propio estado: no depende de que la GUI se acuerde.”
+**Formulación:** el SCRAM por temperatura está acoplado al propio estado. No depende de que la interfaz lo recuerde.
 
 ---
 
@@ -106,7 +106,7 @@ Método `ejecutar()`:
 return self.callback(**self.kwargs)
 ```
 
-**Qué escribiste:** un “sobre” de suceso: *cuándo*, *cómo se llama*, *qué función*, *con qué args*.
+Es el sobre de un suceso: *cuándo*, *cómo se llama*, *qué función*, *con qué args*.
 
 ---
 
@@ -128,7 +128,7 @@ Guardas:
 2. Construyes un `Evento(...)`
 3. `heapq.heappush(event_queue, (t_futuro, contador, evento))`
 
-**Qué decir:** “Programo un suceso futuro en la lista de eventos.”
+**Formulación:** el suceso queda citado en la lista de eventos, a la hora que calcula el ciclo.
 
 ### `step() -> bool`
 
@@ -141,7 +141,7 @@ Guardas:
 6. Siempre `log_state(state.model_dump())`.
 7. `True`.
 
-**Qué decir:** “Un paso DES = sacar el próximo evento, saltar el reloj, ejecutar, registrar.”
+**Formulación:** un paso del motor saca el suceso más próximo, salta el reloj, ejecuta y registra.
 
 ---
 
@@ -165,7 +165,7 @@ Aquí está el **azar** y el **balance térmico**.
    - `p_fuga` fija base.
 4. Normalizas para que sumen 1.
 
-**Qué decir:** “Las barras no ‘borran neutrones a mano’: cambian las **probabilidades de interacción**.”
+**Formulación:** las barras no retiran neutrones de la población a mano. Cambian las probabilidades de interacción.
 
 ## `_simulate_neutron_batch_kernel(N, p_fision, p_fision_captura)`
 
@@ -249,7 +249,7 @@ Orden que escribes:
    - si SCRAM y T < 318 → SCRAM OFF, barras 55 %;
    - si no SCRAM: si keff>1.03 inserta un poco; si keff<0.97 extrae un poco.
 
-**Qué decir:** “Un suceso de ciclo hace Monte Carlo + calor + decisión de barras/SCRAM.”
+**Formulación:** un suceso de ciclo hace el sorteo, el calor y la decisión de barras o SCRAM.
 
 ---
 
@@ -298,7 +298,7 @@ Limpia partículas y banners al reiniciar / cambiar modo.
 
 Copia al `CoreView` el banner, color, velocidad de flujo y etiqueta de moderación de la sesión EXP activa (o la deja limpia en LIVE).
 
-## `main()` — el bucle que “tú programaste”
+## `main()` — bucle de la ventana
 
 ### Arranque
 
@@ -307,52 +307,51 @@ logger = SimulationLogger("gui_session", text_every=5, ...)
 state, engine = _reset_live(logger)
 dashboard = ReactorDashboard()
 mode="live"; paused=False; auto_control=True
-physics_dt = 0.2   # un paso de modelo cada 0.2 s sim
 ```
+
+El primer ciclo automático queda citado a `NOMINAL_MEAN_FLIGHT_S` (1e-4 s). `FRAME_GATE_S = 0.2` solo limita a un suceso por frame.
 
 ### Cada frame del `while running`
 
-**A) UI**
+**A) Interfaz**
 
-- Montas un dict `ui` (modo, pausa, mensaje, líneas del panel, EXP activo).
+- Se construye un diccionario `ui` (modo, pausa, mensaje, líneas del panel, experimento activo).
 - `_sync_view_from_tour`.
-- `running = dashboard.render(state, ui)` — si el usuario cierra la ventana, `False`.
+- `running = dashboard.render(state, ui)`. Si se cierra la ventana, el valor es `False`.
 
-**B) Input**
+**B) Entrada**
 
-- Reiniciar (botón o R): vuelve a LIVE, nuevo estado/engine, limpia vista, log `REINICIO`.
-- Botón EXP1–4: modo experiments, reset estado, `tour.jump_to(i)`, log `FASE`.
+- Reiniciar (botón o `R`): vuelve a LIVE, nuevo estado y motor, limpia la vista y registra `REINICIO`.
+- Botón EXP1–4: modo experimentos, estado nuevo, `tour.jump_to(i)`, registro `FASE`.
 - Espacio: pausa.
-- `+` / `-`: modo manual, mueves barras ±5 %, `auto_control=False`.
-- `E`: empieza EXP1; `N`: siguiente; `L`: LIVE; `A`: auto ON.
+- `+` / `−`: modo manual, barras ±5 puntos, `auto_control=False`. El suceso pasa a ser `PasoManual`.
+- `E`: empieza EXP1; `N`: siguiente; `L`: LIVE; `A`: control automático.
 
-**C) Si `paused`: `continue`**  
-→ no avanzas física (y con `dt=0` en el dibujo las partículas tampoco se mueven).
+Al cambiar de modo, `EventEngine.clear` vacía la cola y el modo nuevo cita su primer suceso.
 
-**D) Avance de modelo**
+**C) Si `paused`: `continue`**
 
-```text
-physics_accum += (1/60) * sim_speed
-como máximo 1 paso físico por frame
-```
+No se ejecuta física. Con `dt=0` en el dibujo, las partículas tampoco se mueven.
 
-Dentro del paso:
+**D) Avance del modelo**
 
-| Modo | Qué llamas |
+Como mucho un `engine.step()` por frame, cuando ha pasado `FRAME_GATE_S` de tiempo de pared. El reloj de simulación salta a la hora que el suceso tenía citada. Al terminar, el propio suceso cita el siguiente con la media de vuelo del lote.
+
+| Modo | Suceso |
 |---|---|
-| `experiments` | `tour.tick(state)` + log estado/fase; si termina EXP → export telemetría |
-| LIVE manual | `_manual_physics_step` + sumas `physics_dt` al reloj a mano |
-| LIVE auto | `schedule_event(CicloTermicoNeutronico, apply_thermal_neutron_step)` + `engine.step()` |
+| Experimentos | `TickExperimento` ejecuta `tour.tick`. Al cerrar un EXP se exporta `expN.json` y el HTML de esa sesión |
+| LIVE manual | `PasoManual` llama a `_manual_physics_step` |
+| LIVE automático | `CicloTermicoNeutronico` llama a `apply_thermal_neutron_step` |
 
-Después: clamp N; si cambió SCRAM → `log_decision`.
+Si cambia el SCRAM, se registra la decisión.
 
-**E) Al salir del while**
+**E) Al salir del bucle**
 
-`logger.export_telemetry()` + `dashboard.close()`.
+`logger.export_telemetry()`, publicación de gráficas de la sesión y `dashboard.close()`.
 
 ## `_manual_physics_step`
 
-Casi igual que el ciclo LIVE, pero **sin** control adaptativo de barras: solo Monte Carlo + termo + SCRAM por temperatura. Es para cuando el usuario mueve barras a mano.
+Misma física que el ciclo automático y el mismo SCRAM por temperatura, sin el retoque de barras por `keff`. Las barras solo cambian por la entrada del operador. El salto de reloj lo cita `arm_manual_cycle`.
 
 ---
 
@@ -384,7 +383,7 @@ Casi igual que el ciclo LIVE, pero **sin** control adaptativo de barras: solo Mo
 - `consume_key()` — una tecla y la borra.
 - `consume_restart_click()` / `consume_experiment_click()`.
 
-**Qué decir:** “El dashboard no calcula keff; solo muestra `state` y captura input.”
+**Formulación:** el panel no calcula el `keff`. Muestra el estado y recoge la entrada.
 
 ---
 
@@ -463,9 +462,9 @@ Cada llamada:
 3. Si acaba la fase, guarda resultado parcial y pasa a la siguiente o marca `status="done"` y rellena `result`.
 4. Devuelve `False` cuando el experimento terminó.
 
-**EXP1 detalle:** no confías solo en el keff “ruidoso” del tick pequeño: muestras con `KEFF_SAMPLE=2000` para el keff medio de la fase.
+**EXP1 detalle:** el `keff` de la fase es el cociente acumulado de producidos y destruidos del lote del núcleo (`_phase_prod` / `_phase_dest`). No hay una muestra paralela de 2000 neutrones.
 
-**EXP3 detalle:** el salto a criticidad **no** es porque 45 % falle solo: en la fase 2 **tú pones barras a 0 %** (fallo forzado).
+**EXP3 detalle:** el salto de criticidad no aparece porque el 45 % falle por sí solo. En la fase de fallo las barras quedan al 0 % y se añade una inyección. El SCRAM se dispara por temperatura.
 
 ---
 
@@ -487,10 +486,10 @@ Cuatro funciones independientes (PDF runner, sin pygame):
 1. `run_experiment(index, seed, logger?)` — crea sesión live, hace hasta 5000 `tick`, guarda trace.
 2. `build_report` — EXP1–4 con semillas fijas.
 3. `build_charts` — compacta series para gráficas.
-4. `write_report` → `logs/validacion/report_experimentos.json`.
+4. `write_report` escribe `logs/validacion/<sesión>/report_experimentos.json` y `graficas_validacion.html` en esa misma carpeta. La ventana guarda el HTML en `logs/validacion/<sesión de la interfaz>/`.
 5. `main()` además deja logs académicos de la corrida.
 
-**Qué decir:** “Es la misma lógica visual de EXP, pero headless y medible para CI.”
+**Formulación:** es el mismo guion de los experimentos de la ventana, sin interfaz y medible en la integración continua.
 
 ## `src/scripts/read_pdf_spec.py`
 
@@ -535,7 +534,7 @@ Si falla lint, no llega a la validación grande.
 | `assets/reactorpwr.ico` | Icono exe |
 | `logs/simulaciones/...` | Suite por sesión |
 | `logs/experimentos/...` | Runner PDF |
-| `logs/validacion/...` | Informe + charts |
+| `logs/validacion/<sesión>/` | Informe JSON y `graficas_validacion.html` de esa sesión |
 
 ---
 
@@ -552,4 +551,4 @@ Si falla lint, no llega a la validación grande.
 
 ---
 
-*Guía exhaustiva para defensa oral. No sustituye leer el código; te dice qué buscar y qué explicar en cada sitio.*
+*Guía de ficheros del repositorio. Complementa el código y [`especificacion_actualizada.md`](especificacion_actualizada.md).*

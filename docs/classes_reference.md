@@ -1,6 +1,6 @@
 # Guia de clases del proyecto ReactorPWR
 
-Este documento describe todas las clases Python actuales del repositorio para facilitar onboarding y mantenimiento.
+Este documento describe las clases Python del repositorio. La especificación del modelo es [`especificacion_actualizada.md`](especificacion_actualizada.md).
 
 ## 1) `CoreState` (`src/models/entities.py`)
 

@@ -24,6 +24,8 @@ NEUTRONS_PER_FISSION = 3
 P_FISION_BASE = 0.45
 P_FUGA_BASE = 0.15
 P_CAPTURA_BASE = 0.35
+# Vida de vuelo nominal. El suceso usa la media del lote para citar el siguiente.
+NOMINAL_MEAN_FLIGHT_S = 1e-4
 # Las barras transfieren probabilidad de fisión a captura (PDF: bloquear nuevas fisiones).
 ROD_FISSION_SUPPRESSION = 0.90
 
@@ -98,6 +100,37 @@ def simulate_neutron_batch(
         producidos = round(producidos * scale)
         destruidos = round(destruidos * scale)
     return producidos, destruidos
+
+
+def simulate_neutron_generation(
+    initial_neutrons: int,
+    control_rods_pct: float,
+    scram_active: bool = False,
+    mean_flight_s: float = NOMINAL_MEAN_FLIGHT_S,
+    max_sample: int = 8000,
+) -> tuple[int, int, float, int]:
+    """Lote que actualiza el nucleo, con un tiempo de vuelo por neutron.
+
+    Devuelve producidos, destruidos, suma de vuelos y cuantos neutrones
+    representa esa suma. La vida media del paso es suma/n, no otra muestra.
+    """
+    if initial_neutrons <= 0:
+        return 0, 0, 0.0, 0
+
+    producidos, destruidos = simulate_neutron_batch(
+        initial_neutrons,
+        control_rods_pct,
+        scram_active,
+        max_sample,
+    )
+    drawn = min(initial_neutrons, max_sample)
+    if drawn <= 0 or mean_flight_s <= 0.0:
+        return producidos, destruidos, 0.0, 0
+
+    flight_sum = float(np.sum(np.random.exponential(mean_flight_s, size=drawn)))
+    if drawn != initial_neutrons:
+        flight_sum *= initial_neutrons / drawn
+    return producidos, destruidos, flight_sum, initial_neutrons
 
 
 def calculate_keff(producidos: int, destruidos: int) -> float:

@@ -2,8 +2,14 @@ import numpy as np
 import pytest
 
 from src.models.entities import CoreState
-from src.scripts.run_gui import _manual_physics_step, _reset_live
+from src.scripts.run_gui import (
+    _manual_physics_step,
+    _reset_live,
+    arm_experiment_cycle,
+    arm_thermal_cycle,
+)
 from src.utils.logger import SimulationLogger
+from src.visualization.experiment_panel import ExperimentTour
 from src.visualization.live_experiments import LiveExperimentSession
 
 
@@ -129,6 +135,107 @@ def test_tour_jump_to_starts_selected_experiment() -> None:
     assert tour.current == 3
     assert tour.session is not None
     assert tour.session.index == 4
+
+
+def test_thermal_cycle_moves_the_clock_with_its_own_flight(tmp_path, monkeypatch) -> None:
+    monkeypatch.chdir(tmp_path)
+    np.random.seed(3)
+    state, engine = _reset_live(SimulationLogger("reloj"))
+    arm_thermal_cycle(engine, state)
+
+    assert engine.step() is True
+    assert state.sim_time == pytest.approx(1e-4)
+    scheduled = engine.event_queue[0][0]
+    assert engine.step() is True
+    assert state.sim_time == pytest.approx(scheduled)
+    assert state.sim_time < 0.05
+
+
+def test_experiment_clock_follows_the_batch_flight(tmp_path, monkeypatch) -> None:
+    monkeypatch.chdir(tmp_path)
+    state, engine = _reset_live(SimulationLogger("exp-reloj"))
+    tour = ExperimentTour.build()
+    tour.jump_to(1, state)
+    arm_experiment_cycle(engine, tour)
+
+    assert engine.step() is True
+    assert state.sim_time == pytest.approx(1e-4)
+    assert tour.session is not None
+    assert tour.session.total_steps == 1
+    assert engine.event_queue
+
+
+def test_exp1_keff_is_the_population_ratio(monkeypatch) -> None:
+    def fake(
+        initial_neutrons,
+        control_rods_pct,
+        scram_active=False,
+        mean_flight_s=1e-4,
+        max_sample=8000,
+    ):
+        return (
+            initial_neutrons,
+            initial_neutrons,
+            mean_flight_s * initial_neutrons,
+            initial_neutrons,
+        )
+
+    monkeypatch.setattr(
+        "src.visualization.live_experiments.simulate_neutron_generation",
+        fake,
+    )
+    state = CoreState(active_neutrons=24)
+    session = LiveExperimentSession.create(1)
+    session.start(state)
+    for _ in range(400):
+        if session.status != "running":
+            break
+        session.tick(state)
+
+    assert session.status == "done"
+    assert session.result is not None
+    for row in session.result["resultados"]:
+        assert row["keff_medio"] == pytest.approx(1.0)
+
+
+def test_exp2_lifetime_is_the_mean_flight_of_its_neutrons(monkeypatch) -> None:
+    seen: list[int] = []
+
+    def fake(
+        initial_neutrons,
+        control_rods_pct,
+        scram_active=False,
+        mean_flight_s=1e-4,
+        max_sample=8000,
+    ):
+        seen.append(initial_neutrons)
+        return (
+            initial_neutrons,
+            initial_neutrons,
+            mean_flight_s * initial_neutrons,
+            initial_neutrons,
+        )
+
+    monkeypatch.setattr(
+        "src.visualization.live_experiments.simulate_neutron_generation",
+        fake,
+    )
+    state = CoreState(active_neutrons=24, control_rods_pct=45.0)
+    session = LiveExperimentSession.create(2)
+    session.start(state)
+    for _ in range(300):
+        if session.status != "running":
+            break
+        session.tick(state)
+
+    assert session.status == "done"
+    assert session.result is not None
+    muestras = session.result["muestras"]
+    assert [m["mean_flight_s"] for m in muestras] == [2e-4, 1e-4, 5e-5]
+    for row in muestras:
+        assert row["vida_media_s"] == pytest.approx(row["mean_flight_s"])
+    assert seen
+    assert max(seen) <= 40
 
 
 def test_live_scram_recovers_when_temp_cools() -> None:

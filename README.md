@@ -1,45 +1,52 @@
 # ReactorPWR
 
-Simulador academico de reactor PWR orientado a la asignatura de Diseno de Modelos de Simulacion.
+Simulador académico de un reactor de agua a presión (PWR), desarrollado para la asignatura Diseño de Modelos de Simulación.
 
-El proyecto implementa los bloques principales descritos en el PDF de especificacion:
-- motor de eventos discretos para la evolucion temporal,
-- modelo de estado validado con Pydantic,
-- dinamica estocastica de neutrones (fision / captura / fuga),
-- SCRAM acoplado a la reactividad efectiva,
-- balance termico simplificado y potencia electrica,
-- panel 2D de supervision con `pygame-ce`,
-- runner de los 4 experimentos del PDF.
+La especificación que describe el modelo ejecutado por la ventana es [`docs/especificacion_actualizada.md`](docs/especificacion_actualizada.md). El PDF [`docs/Especificación Diseño de Modelos de Simulación.pdf`](docs/Especificación%20Diseño%20de%20Modelos%20de%20Simulación.pdf) es el documento de partida. Cada apartado en el que el modelo se aparta de ese PDF cita el texto anterior y el motivo.
+
+El simulador incluye:
+
+- un motor de eventos discretos cuyo reloj avanza con la media de vuelo de los neutrones del ciclo;
+- el estado del núcleo validado con Pydantic;
+- la dinámica estocástica de fisión, captura y fuga;
+- el lazo de barras y el SCRAM acoplados a la temperatura;
+- un balance térmico simplificado y la potencia eléctrica;
+- un panel de supervisión en 2D con `pygame-ce`;
+- los cuatro experimentos de la especificación, en la ventana y en un runner de consola.
 
 ## Ejecutar
 
-El mismo repo arranca en Fedora y en Windows. Cada sistema usa su propio `.venv` (no se comparte entre los dos).
+El mismo repositorio arranca en Fedora y en Windows. Cada sistema usa su propio entorno virtual.
 
-Controles en la interfaz:
-- **LIVE**: neutrones chocando en el nucleo + telemetria
-- **E**: recorre los 4 experimentos del PDF en orden (objetivo, metodo y resultado)
+Controles de la interfaz:
+
+- **LIVE**: neutrones en el núcleo y telemetría del ciclo automático
+- **E**: recorre los cuatro experimentos en orden
 - **N**: siguiente experimento
 - **L**: volver a modo live
+- **A**: reactivar el control automático de barras
+- **+** / **−**: paso manual de barras
 - **ESPACIO**: pausa
 - **ESC**: salir
 
 ### Fedora
 
+Desde la raíz del repositorio clonado:
+
 ```bash
-cd /home/david/Documentos/simulacion/reactorpwr
 python3 -m venv .venv
 .venv/bin/pip install --upgrade pip
 .venv/bin/pip install -r requirements.txt
 ./ReactorPWR.sh
 ```
 
-Si `pip` no encuentra rueda de `pygame-ce` y hay que compilarla, instala antes las librerias SDL:
+Si `pip` no encuentra rueda de `pygame-ce` y hay que compilarla, las librerías SDL del sistema son:
 
 ```bash
 sudo dnf install -y python3-devel gcc SDL2-devel SDL2_image-devel SDL2_mixer-devel SDL2_ttf-devel freetype-devel
 ```
 
-Binario local (opcional, solo en esta maquina):
+Binario local opcional:
 
 ```bash
 .venv/bin/pip install pyinstaller
@@ -51,6 +58,8 @@ Binario local (opcional, solo en esta maquina):
 
 ### Windows
 
+Desde la raíz del repositorio clonado:
+
 ```powershell
 py -3 -m venv .venv
 .\.venv\Scripts\Activate.ps1
@@ -59,7 +68,7 @@ pip install -r requirements.txt
 .\ReactorPWR.bat
 ```
 
-Ejecutable `.exe` (opcional):
+Ejecutable `.exe` opcional:
 
 ```powershell
 pip install pyinstaller
@@ -69,9 +78,11 @@ pip install pyinstaller
 
 `ReactorPWR.bat` usa `dist\ReactorPWR.exe` si existe y, si no, `.venv\Scripts\python.exe`.
 
-En Cursor, el interprete de este workspace queda en `.venv/bin/python` (Fedora). En Windows selecciona `.venv\Scripts\python.exe`.
+El intérprete del entorno es `.venv/bin/python` en Fedora y `.venv\Scripts\python.exe` en Windows.
 
-### Experimentos del PDF
+### Experimentos de consola
+
+Este runner no usa la cola de eventos. Sirve para el informe numérico y para la integración continua.
 
 ```bash
 PYTHONPATH=. .venv/bin/python src/scripts/run_experiments.py
@@ -82,45 +93,67 @@ $env:PYTHONPATH = (Get-Location).Path
 python src/scripts/run_experiments.py
 ```
 
-Salida: `logs/experimentos/resultados_experimentos.json`
+Salida: `logs/experimentos/resultados_experimentos.json`.
+
+## Registros de una sesión
+
+Cada arranque de la ventana crea una carpeta con el nombre de la sesión:
+
+- `logs/simulaciones/<sesión>/`: traza, informe y telemetría
+- `logs/experimentos/<sesión>/expN.json`: resultado al cerrar cada experimento
+- `logs/validacion/<sesión>/graficas_validacion.html`: gráficas de esa sesión
+
+Una sesión nueva no sustituye los ficheros de otra. El contenido de `logs/` no se versiona.
 
 ## Requisitos
 
-- Python 3.12+ (probado con 3.13 en Windows y 3.14 en Fedora 43)
+- Python 3.12 o superior (probado con 3.13 en Windows y 3.14 en Fedora 43)
 - Dependencias en `requirements.txt`
 
-## Leer la especificacion PDF
+## Documentación
 
-- En Cursor: extension PDF Viewer + abrir `docs/Especificación Diseño de Modelos de Simulación.pdf`
+- Especificación vigente: `docs/especificacion_actualizada.md`
+- Especificación inicial: `docs/Especificación Diseño de Modelos de Simulación.pdf`
 - Resumen: `docs/spec_summary.md`
-- Trazabilidad: `docs/traceability.md`
+- Trazabilidad requisito–código: `docs/traceability.md`
+- Mapa de ejecución: `docs/como_corre_la_aplicacion.md`
+- LIVE, experimentos y validación: `docs/tres_modos.md`
+- Reloj y mediciones de EXP1 y EXP2: `docs/arreglo_reloj_exp1_exp2.md`
+- Arquitectura de eventos: `docs/arquitectura_orientada_a_eventos.md`
+- Temario y código: `docs/teoria_modulos_vs_codigo.md`
+- Ficheros y funciones: `docs/guia_archivos.md`
+- Clases: `docs/classes_reference.md`
+
+El texto del PDF inicial también se puede volcar por consola:
 
 ```bash
 PYTHONPATH=. .venv/bin/python src/scripts/read_pdf_spec.py
 ```
 
-## Validacion
+## Validación
 
-Suite grande (~100 tests): unitarios + integracion + validacion Monte Carlo/SCRAM.
+La suite cubre pruebas unitarias, de integración y de validación del modelo (Monte Carlo y SCRAM).
 
 ```bash
 PYTHONPATH=. .venv/bin/python -m pytest -q --cov=src --cov-report=term-missing --cov-fail-under=70
 ```
 
-Solo validacion pesada:
+Solo la validación:
 
 ```bash
 PYTHONPATH=. .venv/bin/python -m pytest tests/validation -v
 ```
 
-CI (`.github/workflows/ci-physics.yml`) en cada `push` / `pull_request`:
-1. Lint + mypy
-2. Unit tests en Python 3.12 y 3.13
-3. Integracion + validacion + cobertura >= 70% + experimentos PDF
-4. Artefactos: `coverage.xml` y `logs/`
+La integración continua (`.github/workflows/ci-physics.yml`), en cada `push` y `pull_request`:
+
+1. estilo y comprobación de tipos
+2. pruebas unitarias en Python 3.12 y 3.13
+3. integración, validación, cobertura mínima del 70 % y experimentos de consola
+4. artefactos `coverage.xml` y `logs/`
 
 ## Flujo Git
 
-- `main`: estable
-- `develop`: integracion
-- `feature/<tema>`: trabajo puntual (ej. `feature/scram-feedback-fix`)
+- `main`: línea estable
+- `develop` y `develop2`: integración
+- `feature/<tema>`: trabajo puntual
+- `release/<nombre>`: instantánea publicada de una línea de integración

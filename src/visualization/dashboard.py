@@ -269,7 +269,7 @@ class ReactorDashboard:
         )
         lines = [
             f"Modo: {self.mode.upper()}{' [PAUSA]' if self.paused else ''}",
-            f"t = {state.sim_time:.2f} s   vel x{self.sim_speed:.2f}",
+            f"t = {state.sim_time:.6f} s   vel x{self.sim_speed:.2f}",
             neutron_line,
             f"keff: {state.keff:.4f} ({criticality})",
             f"Barras: {state.control_rods_pct:.1f}% insertadas",

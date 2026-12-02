@@ -18,17 +18,16 @@ from src.core.control_loop import (
     apply_population_delta,
 )
 from src.core.physics import (
+    NOMINAL_MEAN_FLIGHT_S,
     calculate_keff,
     calculate_thermodynamics,
-    estimate_mean_neutron_lifetime,
     simulate_neutron_batch,
+    simulate_neutron_generation,
 )
 from src.models.entities import CoreState
 from src.visualization.core_views import MAX_VISIBLE_NEUTRONS
 
 N0 = 24
-# Muestra Monte Carlo para medir keff con poco ruido (exp 1), independiente del dibujo.
-KEFF_SAMPLE = 2000
 
 
 def _physics_step(
@@ -39,19 +38,22 @@ def _physics_step(
     power_scale: float = 1.0,
     rod_bias: float = 0.0,
     clamp_temp_c: float | None = 330.0,
-) -> None:
+    mean_flight_s: float = NOMINAL_MEAN_FLIGHT_S,
+) -> tuple[int, int, float, int]:
     """Paso fisico.
 
     rod_bias: desplaza la insercion *efectiva* solo para la fisica (p.ej. moderacion).
     Barras reales del estado no cambian → demuestra desvio con control fijo.
+    El keff y la suma de vuelos son los del mismo lote que mueve la poblacion.
     """
     floor = SOURCE_NEUTRONS_SCRAM if state.scram_active else SOURCE_NEUTRONS_LIVE
     state.active_neutrons = max(min(state.active_neutrons, MAX_POPULATION), floor)
     effective_rods = min(100.0, max(0.0, state.control_rods_pct - rod_bias))
-    producidos, destruidos = simulate_neutron_batch(
+    producidos, destruidos, flight_sum, sampled = simulate_neutron_generation(
         initial_neutrons=state.active_neutrons,
         control_rods_pct=effective_rods,
         scram_active=state.scram_active,
+        mean_flight_s=mean_flight_s,
     )
     state.keff = calculate_keff(producidos, destruidos)
     apply_population_delta(state, producidos, destruidos)
@@ -69,9 +71,7 @@ def _physics_step(
         if clamp_temp_c is not None:
             state.coolant_temp_celsius = min(state.coolant_temp_celsius, clamp_temp_c)
         state.scram_active = False
-        return
-
-    if state.coolant_temp_celsius > SCRAM_TRIP_C:
+    elif state.coolant_temp_celsius > SCRAM_TRIP_C:
         state.scram_active = True
         state.control_rods_pct = 100.0
     elif state.scram_active:
@@ -79,6 +79,7 @@ def _physics_step(
         if state.coolant_temp_celsius < SCRAM_RESET_C:
             state.scram_active = False
             state.control_rods_pct = 55.0
+    return producidos, destruidos, flight_sum, sampled
 
 
 @dataclass
@@ -107,6 +108,12 @@ class LiveExperimentSession:
     _mod_heat: float = 1.0
     _mod_power: float = 1.0
     _rod_bias: float = 0.0
+    _current_flight: float = NOMINAL_MEAN_FLIGHT_S
+    last_generation_s: float = NOMINAL_MEAN_FLIGHT_S
+    _phase_prod: int = 0
+    _phase_dest: int = 0
+    _flight_sum: float = 0.0
+    _flight_n: int = 0
 
     @classmethod
     def create(cls, index: int) -> LiveExperimentSession:
@@ -114,7 +121,7 @@ class LiveExperimentSession:
             1: (
                 "Punto de equilibrio",
                 "Encontrar insercion de barras con keff ≈ 1.0",
-                "Barras fijas en 0/25/50/75/100%; mide keff (MC)",
+                "Barras fijas en 0/25/50/75/100%; keff de esa poblacion",
             ),
             2: (
                 "Tiempo de moderacion",
@@ -151,11 +158,32 @@ class LiveExperimentSession:
         self.scram_step = None
         self.neutrons_at_scram = None
         self._setup_phase(state)
+        self.last_generation_s = self._current_flight
+
+    def _step(self, state: CoreState, **kwargs: Any) -> None:
+        """Un lote del nucleo. Acumula sus cuentas y su vuelo para el reloj."""
+        mean_flight = float(kwargs.pop("mean_flight_s", self._current_flight))
+        producidos, destruidos, flight_sum, sampled = _physics_step(
+            state,
+            mean_flight_s=mean_flight,
+            **kwargs,
+        )
+        self._phase_prod += producidos
+        self._phase_dest += destruidos
+        self._flight_sum += flight_sum
+        self._flight_n += sampled
+        if sampled > 0 and flight_sum > 0.0:
+            self.last_generation_s = flight_sum / sampled
 
     def _setup_phase(self, state: CoreState) -> None:
         self.step_in_phase = 0
         self.samples_keff = []
         self.samples_mwe = []
+        self._phase_prod = 0
+        self._phase_dest = 0
+        self._flight_sum = 0.0
+        self._flight_n = 0
+        self._current_flight = NOMINAL_MEAN_FLIGHT_S
         n0 = min(N0, MAX_VISIBLE_NEUTRONS)
 
         if self.index == 1:
@@ -175,7 +203,7 @@ class LiveExperimentSession:
             self.moderation_label = f"barras = {rods:.0f}%"
             self.log_lines = [
                 f"Fase {self.phase_i + 1}/5: control_rods={rods:.0f}% (fijo)",
-                "keff se mide con muestreo Monte Carlo estable",
+                "keff = neutrones producidos / destruidos de este nucleo",
             ]
         elif self.index == 2:
             # Barras fijas a proposito: sin adaptar, la moderacion DESVIA el nucleo.
@@ -287,21 +315,15 @@ class LiveExperimentSession:
             rods = self._target_rods
             state.control_rods_pct = rods
             state.scram_active = False
-            _physics_step(state, allow_scram=False)
+            self._step(state, allow_scram=False)
             state.control_rods_pct = rods
-            # Medicion limpia de keff (muestra grande), no el keff ruidoso del dibujo.
-            prod, dest = simulate_neutron_batch(
-                KEFF_SAMPLE, control_rods_pct=rods, scram_active=False
-            )
-            k_meas = calculate_keff(prod, dest)
-            state.keff = k_meas
-            self.samples_keff.append(k_meas)
+            pooled = calculate_keff(self._phase_prod, self._phase_dest)
             self.log_lines = [
                 f"Barras FIJAS {rods:.0f}% ({self.step_in_phase}/{self.steps_per_phase})",
-                f"keff (MC {KEFF_SAMPLE}) = {k_meas:.4f}",
+                f"keff del nucleo = {state.keff:.4f} | fase = {pooled:.4f}",
             ]
             if self.step_in_phase >= self.steps_per_phase:
-                mean_k = float(np.mean(self.samples_keff))
+                mean_k = pooled
                 self.phase_results.append({"control_rods_pct": rods, "keff_medio": mean_k})
                 if self.phase_i >= 4:
                     best = min(self.phase_results, key=lambda r: abs(r["keff_medio"] - 1.0))
@@ -327,7 +349,8 @@ class LiveExperimentSession:
         elif self.index == 2:
             # Sin clamp bajo: se ve el desvio termico/keff con barras fijas.
             state.control_rods_pct = 45.0
-            _physics_step(
+            flight = self._current_flight
+            self._step(
                 state,
                 allow_scram=False,
                 heat_scale=self._mod_heat,
@@ -336,13 +359,16 @@ class LiveExperimentSession:
                 # <350C: no dispara el SCRAM del modelo de estado, pero se ve
                 # el desvio (keff/T) con barras que NO se adaptan.
                 clamp_temp_c=348.0,
+                mean_flight_s=flight,
             )
             state.control_rods_pct = 45.0
             state.scram_active = False
             self.samples_mwe.append(state.electric_power_mwe)
             self.samples_keff.append(state.keff)
 
-            flight = getattr(self, "_current_flight", 1e-4)
+            vida_fase = (
+                self._flight_sum / self._flight_n if self._flight_n else flight
+            )
             drift = (
                 "supercritico (se descontrola)"
                 if state.keff > 1.03
@@ -355,10 +381,10 @@ class LiveExperimentSession:
             self.log_lines = [
                 f"Barras FIJAS 45% | {self.moderation_label}",
                 f"keff={state.keff:.3f} ({drift}) T={state.coolant_temp_celsius:.1f}C",
-                f"MWe={state.electric_power_mwe:.2f} | sin adaptacion de barras",
+                f"vida del nucleo = {vida_fase:.2e}s | sin adaptacion de barras",
             ]
             if self.step_in_phase >= self.steps_per_phase:
-                vida = estimate_mean_neutron_lifetime(200, mean_flight_s=flight)
+                vida = vida_fase
                 mean_p = float(np.mean(self.samples_mwe[-20:]))
                 mean_k = float(np.mean(self.samples_keff[-20:]))
                 self.phase_results.append(
@@ -387,8 +413,8 @@ class LiveExperimentSession:
                     self.banner = "EXP2 fin: barras fijas → desvio; LIVE adapta"
                     self.banner_color = (80, 220, 140)
                     self.log_lines = ["CONCLUSION: sin adaptar barras hay desvio"] + [
-                        f"flight {p['mean_flight_s']:.1e}s -> "
-                        f"keff={p['keff_medio']:.3f} MWe={p['mwe']:.2f}"
+                        f"vuelo {p['mean_flight_s']:.1e}s -> vida {p['vida_media_s']:.2e}s "
+                        f"keff={p['keff_medio']:.3f}"
                         for p in self.phase_results
                     ]
                     return False
@@ -398,7 +424,7 @@ class LiveExperimentSession:
         elif self.index == 3:
             if self.phase_i == 0:
                 state.control_rods_pct = 45.0
-                _physics_step(state, allow_scram=False)
+                self._step(state, allow_scram=False)
                 state.control_rods_pct = 45.0
                 self.moderation_label = "barras=45%"
                 self.log_lines = [
@@ -413,7 +439,7 @@ class LiveExperimentSession:
                 # Mantener barras en 0% hasta trip (distinto del 45% del exp2).
                 state.control_rods_pct = 0.0
                 state.scram_active = False
-                _physics_step(state, allow_scram=True)
+                self._step(state, allow_scram=True)
                 if not state.scram_active:
                     state.control_rods_pct = 0.0
                 if self.step_in_phase == 5:
@@ -429,13 +455,12 @@ class LiveExperimentSession:
                     self.neutrons_at_scram = state.active_neutrons
                     self.phase_i = 2
                     self._setup_phase(state)
-                    state.sim_time = float(self.total_steps) * 0.15
                     return True
 
             elif self.phase_i == 2:
                 state.control_rods_pct = 100.0
                 state.scram_active = True
-                _physics_step(state, allow_scram=True)
+                self._step(state, allow_scram=True)
                 if self.neutrons_at_scram is None:
                     self.neutrons_at_scram = state.active_neutrons
                 self.moderation_label = "barras=100% SCRAM"
@@ -446,7 +471,6 @@ class LiveExperimentSession:
                 if not state.scram_active:
                     self.phase_i = 3
                     self._setup_phase(state)
-                    state.sim_time = float(self.total_steps) * 0.15
                     return True
 
             else:
@@ -455,7 +479,7 @@ class LiveExperimentSession:
                     state.control_rods_pct = max(45.0, state.control_rods_pct - 2.5)
                 else:
                     state.control_rods_pct = 45.0
-                _physics_step(state, allow_scram=False)
+                self._step(state, allow_scram=False)
                 state.scram_active = False
                 self.moderation_label = f"barras={state.control_rods_pct:.0f}%"
                 self.log_lines = [
@@ -488,7 +512,7 @@ class LiveExperimentSession:
             flujo = (9000.0, 14000.0, 18000.0, 24000.0)[self.phase_i]
             state.coolant_flow = flujo
             state.control_rods_pct = 45.0
-            _physics_step(state, allow_scram=False)
+            self._step(state, allow_scram=False)
             state.coolant_flow = flujo
             state.control_rods_pct = 45.0
             self.samples_mwe.append(state.electric_power_mwe)
@@ -527,5 +551,4 @@ class LiveExperimentSession:
                 self.phase_i += 1
                 self._setup_phase(state)
 
-        state.sim_time = float(self.total_steps) * 0.15
         return True

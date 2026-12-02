@@ -1,6 +1,6 @@
 # Temario `mod_*` ↔ código ReactorPWR
 
-Documento de defensa: cada bloque de los PDF de teoría (UJA, *Diseño de modelos de simulación*) se enlaza con **qué hace la aplicación** y **qué fragmento de código lo implementa**.
+Cada bloque de los PDF de teoría (UJA, Diseño de modelos de simulación) se enlaza con lo que hace la aplicación y con el fragmento de código que lo implementa. La especificación del modelo es [`especificacion_actualizada.md`](especificacion_actualizada.md).
 
 Fuentes:
 - [`mod_1_dms_1.pdf`](mod_1_dms_1.pdf) — Módulo 1, Tema 1  
@@ -10,12 +10,11 @@ Fuentes:
 
 ---
 
-## Cómo usar este documento en la defensa
+## Cómo leer este documento
 
-1. El profesor pregunta un concepto del temario.  
-2. Lees la fila “qué se comprende”.  
-3. Señalas el archivo/función.  
-4. Si pide detalle, abres el fragmento citado.
+1. Localizar el concepto del temario.
+2. Leer la fila de la aplicación.
+3. Abrir el archivo y la función citados.
 
 ---
 
@@ -67,7 +66,7 @@ La teoría lista: formulación → datos → modelo → V&V → experimentación
 | 5. Experimentación y análisis | EXP1–4 + informes JSON/logs | `live_experiments`, `run_experiments`, `validate_experiments_report`, `logs/` |
 | 6. Implantación / aceptación | Ejecutable + bat + README para demo al usuario/profesor | `run_reactor.py`, `ReactorPWR.bat`, `README.md` |
 
-**Frase útil:** “La verificación pregunta si el modelo está bien construido (tests/CI); la validación pregunta si se comporta como el sistema conceptual de la spec (SCRAM, keff vs barras, etc.).”
+**Formulación:** la verificación pregunta si el modelo está bien construido (pruebas e integración continua). La validación pregunta si se comporta como el sistema conceptual de la especificación (SCRAM, `keff` frente a barras).
 
 ---
 
@@ -79,7 +78,7 @@ La teoría lista: formulación → datos → modelo → V&V → experimentación
 | | |
 |---|---|
 | **Teoría** | El modelo se especifica por lógica de sucesos (p. ej. llegada / fin de servicio en una cola). Cada tipo de evento desencadena acciones y puede programar el siguiente. |
-| **En la app** | Sucesos del PWR: ciclo térmico-neutrónico, (en experimentos) cambios de fase, SCRAM por temperatura, reinicios. En LIVE, el motor **programa** `CicloTermicoNeutronico` cada `physics_dt`. |
+| **En la app** | El suceso planificado es el ciclo térmico-neutrónico, el paso manual o el tick de experimento. Al terminar, se cita a sí mismo con la media de vuelo del lote. El SCRAM se evalúa al final del ciclo, sin hora propia. |
 | **Código** | Definición del suceso: [`base_event.py`](../src/events/base_event.py). Cola + reloj: [`event_engine.py`](../src/core/event_engine.py). Programación desde GUI: `engine.schedule_event(... CicloTermicoNeutronico ...)` en [`run_gui.py`](../src/scripts/run_gui.py). |
 
 ### 2.2 Elementos del modelo: entidades, atributos, recursos
@@ -104,7 +103,7 @@ La teoría lista: formulación → datos → modelo → V&V → experimentación
 | | |
 |---|---|
 | **Teoría** | “La simulación siempre está orientada a los eventos” (apuntes): el progreso lo marcan los sucesos, no un bucle continuo físico real. |
-| **En la app** | LIVE automático: sí, 100 % vía `EventEngine`. Los experimentos live avanzan por ticks de fase (misma física); la narrativa visual prioriza didáctica. El **motor DES** y el **contrato de estado** son los de la asignatura. |
+| **En la app** | LIVE automático, paso manual y experimentos de la ventana avanzan por `EventEngine`. El runner de consola `run_experiments.py` es un segundo recorrido, sin cola. |
 | **Código** | LIVE: `run_gui.py` + `EventEngine`. Física compartida: `apply_thermal_neutron_step` en [`control_loop.py`](../src/core/control_loop.py). |
 
 ### 2.5 Ejemplo clásico cola 1 servidor ↔ nuestro “ciclo”
@@ -153,14 +152,14 @@ En ReactorPWR: el “servidor” conceptual es el **núcleo**; el “trabajo” 
 | **En la app** | Cada neutrón del lote tira `dado = np.random.random()` ∈ U(0,1). Si `dado < p_fision` → fisión; si `< p_fision+p_captura` → captura; si no → fuga. |
 | **Código** | ```58:68:src/core/physics.py``` y probs en `interaction_probabilities` (```31:48:src/core/physics.py```). |
 
-**Qué decir:** “No es una uniforme como tiempo de servicio; es el generador base U(0,1) del temario aplicado a una **variable categórica** de tres salidas.”
+**Formulación:** no es una uniforme usada como tiempo de servicio. Es el generador U(0,1) del temario aplicado a una variable categórica de tres salidas.
 
 ### 3.4 Distribución exponencial
 
 | | |
 |---|---|
 | **Teoría** | Típica de tiempos entre eventos independientes; propiedad de falta de memoria. |
-| **En la app** | EXP2 / vida media: se muestrean vuelos `Exp(mean_flight_s)` y se promedia. |
+| **En la app** | Cada neutrón del lote sortea un vuelo `Exp(τ)`. La vida media de la fase y el salto de reloj son la media de esos vuelos. |
 | **Código** | ```109:116:src/core/physics.py``` `np.random.exponential(...)`. |
 
 ### 3.5 Otras familias del tema (Normal, Poisson, Weibull, triangular, beta…)
@@ -169,7 +168,7 @@ En ReactorPWR: el “servidor” conceptual es el **núcleo**; el “trabajo” 
 |---|---|
 | **Teoría** | Catálogo amplio de continuas/discretas y bondad de ajuste. |
 | **En la app** | **No** están todas implementadas como entradas del núcleo. Multiplicidad de fisión es constante académica (`NEUTRONS_PER_FISSION = 3`), no Poisson. |
-| **Honestidad ante el profesor** | El proyecto prioriza U(0,1)+categórica y exponencial, alineadas con Monte Carlo neutrónico y tiempos de vuelo. Ampliar familias sería extensión, no requisito mínimo del modelo actual. |
+| **Alcance** | El modelo usa U(0,1) categórica y la exponencial de vuelo. Ampliar el catálogo de familias queda fuera del modelo actual. |
 
 ### 3.6 Selección sin datos (temario)
 
@@ -199,7 +198,7 @@ En ReactorPWR: el “servidor” conceptual es el **núcleo**; el “trabajo” 
 | **En la app** | **No** reimplementamos LCG ni batería de tests estadísticos del generador. Delegamos en NumPy (generador moderno). |
 | **Qué sí verificamos** | Comportamiento del **modelo**: probs normalizadas, keff subcrítico en SCRAM, monotonia keff vs barras, trip SCRAM, etc. (`tests/validation/`). |
 
-**Frase segura:** “Verificamos el modelo y sus salidas; confiamos el RNG al runtime científico. Un LCG didáctico propio sería un anexo, no el núcleo del PWR.”
+**Formulación:** la verificación cubre el modelo y sus salidas. El generador es el de NumPy. Un congruencial propio quedaría como anexo.
 
 ### 4.3 Reproducibilidad (semillas)
 
@@ -216,9 +215,9 @@ En ReactorPWR: el “servidor” conceptual es el **núcleo**; el “trabajo” 
 | Experimento app | Pregunta física | Ideas del temario que demuestra |
 |---|---|---|
 | **EXP1** barras 0/25/50/75/100 % | ¿Dónde keff≈1? | Experimentación sistemática; análisis de salidas (keff vs factor de control) |
-| **EXP2** moderación / vuelo | ¿Qué pasa si cambia el tiempo de vuelo con barras fijas? | VA exponencial; sensibilidad a entradas; por qué hace falta control adaptativo en LIVE |
-| **EXP3** fallo → SCRAM | Transitorio de seguridad | Suceso de emergencia; validación de invariantes; escenario distinto a EXP2/4 (aquí se **fuerza** barras a 0 %) |
-| **EXP4** flujo vs MWe | Rendimiento térmico simplificado | Variar entrada determinista (flujo) y observar salida (potencia) |
+| **EXP2** moderación | Vida media de los vuelos del tramo, y desvío de `keff`, temperatura y potencia con barras reales al 45 % | Exponencial; el régimen añade sesgo de inserción y escala de calor, porque `τ` no entra en la probabilidad de fisión |
+| **EXP3** fallo → SCRAM | Transitorio de seguridad | Parada por temperatura; las barras quedan al 0 % hasta el disparo |
+| **EXP4** caudal | Temperatura del primario al cambiar el flujo, con barras quietas | Entrada determinista (caudal) y salida térmica; la potencia de ventana sigue a los neutrones producidos |
 
 Código EXP live: [`live_experiments.py`](../src/visualization/live_experiments.py).  
 Informe medido: [`validate_experiments_report.py`](../src/scripts/validate_experiments_report.py).
@@ -231,13 +230,13 @@ Informe medido: [`validate_experiments_report.py`](../src/scripts/validate_exper
 |---|---|
 | **Verificación** (“¿bien construido?”) | Tipado Pydantic, Ruff/Mypy, tests unitarios del motor de eventos y física |
 | **Validación** (“¿fiel al sistema conceptual?”) | Tests SCRAM/Monte Carlo/spec; informe EXP1–4 con asserts pedagógicos; CI job de validación grande |
-| **Análisis de salidas** | Logs académicos, telemetría JSON/CSV, `report_experimentos.json` |
+| **Análisis de salidas** | `logs/simulaciones/<sesión>/`, `logs/experimentos/<sesión>/expN.json`, `logs/validacion/<sesión>/graficas_validacion.html` |
 
 ---
 
 # Chuleta rápida pregunta → respuesta
 
-| Si preguntan… | Responde… | Señala… |
+| Pregunta | Respuesta | Dónde |
 |---|---|---|
 | ¿Es DES? | Sí: cola de eventos + reloj que salta | `Evento`, `EventEngine` |
 | ¿Variables de estado? | Las de `CoreState` | `entities.py` |
@@ -249,4 +248,4 @@ Informe medido: [`validate_experiments_report.py`](../src/scripts/validate_exper
 
 ---
 
-*Documento pensado para defensa oral. Complementa [`guia_archivos.md`](guia_archivos.md).*
+*Mapa del temario sobre el código. Complementa [`guia_archivos.md`](guia_archivos.md).*

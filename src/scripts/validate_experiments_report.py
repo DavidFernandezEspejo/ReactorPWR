@@ -136,16 +136,146 @@ def build_report(
     return report
 
 
+def charts_from_live_results(results: dict[int, dict[str, Any]]) -> dict[str, Any]:
+    """Series para el HTML a partir de los resultados que cierra la ventana."""
+    exp1 = results.get(1) or {}
+    exp2 = results.get(2) or {}
+    exp3 = results.get(3) or {}
+    exp4 = results.get(4) or {}
+    exp3_rows: list[dict[str, Any]] = []
+    if exp3:
+        exp3_rows.append(
+            {
+                "scram_step": exp3.get("scram_activado_en_step"),
+                "keff_final": exp3.get("keff_final"),
+                "neutrones_final": exp3.get("neutrones_final"),
+                "decay_post_scram": exp3.get("decay_post_scram"),
+            }
+        )
+    return {
+        "exp1_keff_vs_rods": [
+            {"rods": row["control_rods_pct"], "keff": row["keff_medio"]}
+            for row in exp1.get("resultados", [])
+        ],
+        "exp2_moderation": [
+            {
+                "flight_s": row["mean_flight_s"],
+                "keff": row.get("keff_medio", 0),
+                "mwe": row["mwe"],
+                "temp": row.get("temp_final", 0),
+            }
+            for row in exp2.get("muestras", [])
+        ],
+        "exp3_outcome": exp3_rows,
+        "exp4_mwe_vs_flow": [
+            {"flujo": row["flujo_masico"], "mwe": row["mwe"], "temp": row["temp"]}
+            for row in exp4.get("resultados", [])
+        ],
+    }
+
+
+def _esc(value: Any) -> str:
+    text = "" if value is None else str(value)
+    return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
+def _svg_polyline(rows: list[dict[str, Any]]) -> str:
+    if not rows:
+        return ""
+    keys = list(rows[0].keys())
+    y_key = next(
+        (
+            key
+            for key in keys[1:]
+            if isinstance(rows[0].get(key), (int, float))
+            and not isinstance(rows[0].get(key), bool)
+        ),
+        None,
+    )
+    if y_key is None:
+        return ""
+    numeric: list[tuple[float, float]] = []
+    for index, row in enumerate(rows):
+        raw_x = row.get(keys[0], index)
+        raw_y = row.get(y_key)
+        if isinstance(raw_x, bool) or not isinstance(raw_x, (int, float)):
+            raw_x = index
+        if isinstance(raw_y, bool) or not isinstance(raw_y, (int, float)):
+            continue
+        numeric.append((float(raw_x), float(raw_y)))
+    if len(numeric) < 2:
+        return ""
+    xs = [point[0] for point in numeric]
+    ys = [point[1] for point in numeric]
+    min_x, max_x = min(xs), max(xs)
+    min_y, max_y = min(ys), max(ys)
+    span_x = max(max_x - min_x, 1e-9)
+    span_y = max(max_y - min_y, 1e-9)
+    coords = []
+    for x_val, y_val in numeric:
+        px = 20 + (x_val - min_x) / span_x * 360
+        py = 140 - (y_val - min_y) / span_y * 110
+        coords.append(f"{px:.1f},{py:.1f}")
+    points = " ".join(coords)
+    return (
+        "<svg viewBox='0 0 400 160' width='400' height='160'>"
+        f"<polyline fill='none' stroke='#2f6fad' stroke-width='2' points='{points}'/>"
+        f"</svg><p>{_esc(keys[0])} → {_esc(y_key)}</p>"
+    )
+
+
+def render_charts_html(charts: dict[str, Any]) -> str:
+    """Tablas y SVG a partir del JSON de charts. No es un HTML escrito a mano."""
+    parts = [
+        "<!DOCTYPE html>",
+        "<html lang='es'><head><meta charset='utf-8'>",
+        "<title>Graficas de validacion — ReactorPWR</title>",
+        (
+            "<style>body{font-family:sans-serif;margin:24px}"
+            "table{border-collapse:collapse;margin:8px 0 16px}"
+            "td,th{border:1px solid #889;padding:4px 8px;text-align:right}"
+            "th{background:#eef3f8}</style></head><body>"
+        ),
+        "<h1>Graficas de validacion</h1>",
+        "<p>Generado desde el JSON de charts. No editar a mano.</p>",
+    ]
+    for name, rows in charts.items():
+        parts.append(f"<h2>{_esc(name)}</h2>")
+        if not rows:
+            parts.append("<p>(sin datos)</p>")
+            continue
+        keys = list(rows[0].keys())
+        header = "".join(f"<th>{_esc(key)}</th>" for key in keys)
+        parts.append(f"<table><tr>{header}</tr>")
+        for row in rows:
+            cells = "".join(f"<td>{_esc(row.get(key))}</td>" for key in keys)
+            parts.append(f"<tr>{cells}</tr>")
+        parts.append("</table>")
+        parts.append(_svg_polyline(rows))
+    parts.append("</body></html>")
+    return "\n".join(parts)
+
+
+def write_charts_html(charts: dict[str, Any], path: Path) -> Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(render_charts_html(charts), encoding="utf-8")
+    return path
+
+
 def write_report(
     report: dict[str, Any],
     out_dir: Path | None = None,
+    session_name: str | None = None,
 ) -> Path:
     from src.utils.logger import resolve_logs_root
 
     out = out_dir or (resolve_logs_root() / "validacion")
+    if session_name:
+        out = out / session_name
     out.mkdir(parents=True, exist_ok=True)
     path = out / "report_experimentos.json"
     path.write_text(json.dumps(report, indent=2), encoding="utf-8")
+    write_charts_html(report.get("charts") or {}, out / "graficas_validacion.html")
     return path
 
 
@@ -156,7 +286,7 @@ def main() -> None:
         informe_every=10,
     )
     report = build_report(logger=logger)
-    path = write_report(report)
+    path = write_report(report, session_name=logger.log_dir.name)
     logger.export_telemetry()
     print(f"Guardado: {path}")
     print(f"Logs: {logger.log_dir}")

@@ -69,14 +69,20 @@ class SimulationLogger:
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         self.run_name = run_name
         self.logs_root = resolve_logs_root()
-        self.log_dir = self.logs_root / "simulaciones" / f"{run_name}_{timestamp}"
         # Suite minima desde el arranque (no carpetas vacias huerfanas).
         (self.logs_root / "simulaciones").mkdir(parents=True, exist_ok=True)
         (self.logs_root / "experimentos").mkdir(parents=True, exist_ok=True)
         (self.logs_root / "validacion").mkdir(parents=True, exist_ok=True)
-        self.log_dir.mkdir(parents=True, exist_ok=True)
+        folder = f"{run_name}_{timestamp}"
+        self.log_dir = self.logs_root / "simulaciones" / folder
+        extra = 2
+        while self.log_dir.exists():
+            folder = f"{run_name}_{timestamp}_{extra}"
+            self.log_dir = self.logs_root / "simulaciones" / folder
+            extra += 1
+        self.log_dir.mkdir(parents=True, exist_ok=False)
 
-        self.logger = logging.getLogger(f"reactorpwr.{run_name}.{timestamp}")
+        self.logger = logging.getLogger(f"reactorpwr.{folder}")
         self.logger.setLevel(logging.INFO)
         self.logger.handlers.clear()
         self.logger.propagate = False
@@ -189,3 +195,27 @@ class SimulationLogger:
         )
         self._flush()
         return json_path
+
+    def experiment_session_dir(self) -> Path:
+        """Carpeta de experimentos de esta misma sesion, junto a simulaciones/."""
+        dest = self.logs_root / "experimentos" / self.log_dir.name
+        dest.mkdir(parents=True, exist_ok=True)
+        return dest
+
+    def validation_charts_path(self) -> Path:
+        """HTML de graficas de esta sesion. Otra sesion no pisa este fichero."""
+        dest = self.logs_root / "validacion" / self.log_dir.name
+        dest.mkdir(parents=True, exist_ok=True)
+        return dest / "graficas_validacion.html"
+
+    def export_experiment_summary(self, index: int, result: dict[str, Any]) -> Path:
+        """Vuelca el resultado de un EXP al cerrar esa fase de la sesion."""
+        dest = self.experiment_session_dir()
+        path = dest / f"exp{index}.json"
+        payload = {"index": index, "result": result}
+        path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+        self.logger.info(
+            f"EXPORTACION | experimentos/{self.log_dir.name}/exp{index}.json"
+        )
+        self._flush()
+        return path

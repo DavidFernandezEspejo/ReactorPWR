@@ -1,6 +1,6 @@
 # Por qué ReactorPWR está orientado a eventos (DES)
 
-Documento de defensa oral: **arquitectura**, relación con el temario UJA y enlace con el **plan de la iteración 2** (`develop2`).
+Arquitectura del simulador, relación con el temario y estado del motor de eventos en la ventana. La especificación del ciclo es [`especificacion_actualizada.md`](especificacion_actualizada.md). El detalle del reloj está en [`arreglo_reloj_exp1_exp2.md`](arreglo_reloj_exp1_exp2.md).
 
 Complementa:
 - [`guia_archivos.md`](guia_archivos.md) — qué hace cada fichero  
@@ -8,7 +8,7 @@ Complementa:
 
 ---
 
-## 1. Respuesta corta (para abrir la defensa)
+## 1. Respuesta corta
 
 > El simulador está **orientado a eventos discretos (DES)**: el tiempo no “fluye” de forma continua en el motor; **salta** al instante del próximo suceso programado. Cada suceso (`Evento`) ejecuta una acción (callback), actualiza el estado (`CoreState`) y puede dejar traza en el logger. Eso es la arquitectura que pide la asignatura al hablar de lista de sucesos, reloj de simulación y orientación a eventos.
 
@@ -64,17 +64,17 @@ flowchart TB
 | `SimulationLogger` | Observabilidad / análisis de salidas | [`src/utils/logger.py`](../src/utils/logger.py) |
 | GUI | Solo presenta y dispara controles; **no es el motor** | [`dashboard.py`](../src/visualization/dashboard.py), [`run_gui.py`](../src/scripts/run_gui.py) |
 
-### Flujo LIVE (el que más limpio demuestra DES)
+### Flujo de un ciclo
 
-1. El bucle de interfaz acumula tiempo de simulación (`physics_dt`).  
-2. Se llama `engine.schedule_event(dt=physics_dt, nombre="CicloTermicoNeutronico", callback=…)`.  
-3. `engine.step()`:  
-   - saca el evento más temprano de la cola,  
-   - pone `reloj_global_t` / `state.sim_time`,  
-   - ejecuta el callback (física + control),  
-   - registra estado.  
+1. El suceso anterior, al terminar, citó el siguiente a `reloj + media de vuelo`. El primero usa `NOMINAL_MEAN_FLIGHT_S` (`1e-4` s).
+2. La ventana pide como mucho un `engine.step()` por frame. `FRAME_GATE_S = 0,2` es el ritmo de dibujo.
+3. `engine.step()`:
+   - saca el suceso más temprano de la cola,
+   - pone `reloj_global_t` y `state.sim_time` en esa hora,
+   - ejecuta el callback (física y, en automático, control),
+   - el callback vuelve a citar el suceso siguiente.
 
-Eso es **lista de eventos + reloj que salta + actualización de estado**.
+Eso es lista de sucesos, reloj que salta y actualización de estado. El nombre del suceso es `CicloTermicoNeutronico`, `PasoManual` o `TickExperimento`.
 
 ---
 
@@ -82,15 +82,15 @@ Eso es **lista de eventos + reloj que salta + actualización de estado**.
 
 | Alternativa | Por qué no es la elegida aquí |
 |---|---|
-| Solo ecuaciones continuas (ODE) | El temario y la spec empujan a **sucesos** (ciclo, SCRAM, fases de experimento). |
-| Bucle fijo sin cola | Pierdes el concepto de **agenda** y de prioridad temporal; cuesta extender nuevos tipos de suceso (fallo, mantenimiento…). |
-| Todo en la GUI | Mezclaría presentación con modelo; la asignatura separa modelo, motor y experimentación. |
+| Solo ecuaciones continuas (ODE) | El temario y la especificación organizan el modelo en sucesos (ciclo, SCRAM, fases de experimento). |
+| Bucle fijo sin cola | El modelo perdería la agenda y la prioridad temporal. |
+| Todo en la GUI | Mezclaría presentación y modelo. |
 
-**Ventaja académica:** puedes explicar SCRAM, ciclo neutrónico o (mañana) ticks de experimento como **tipos de evento** enchufables al mismo motor, sin reescribir la ventana pygame.
+El ciclo automático, el paso manual y el tick de experimento son tres nombres de suceso sobre el mismo motor. El SCRAM no tiene hora propia: se evalúa al final del ciclo.
 
 ---
 
-## 5. Separación de capas (frase para el profesor)
+## 5. Separación de capas
 
 1. **Modelo de estado** — qué es cierto en un instante (`CoreState`).  
 2. **Motor DES** — cuándo y en qué orden ocurren los cambios (`EventEngine` / `Evento`).  
@@ -102,64 +102,48 @@ La GUI puede ir a 60 FPS; el **modelo** avanza por sucesos. Eso es coherente con
 
 ---
 
-## 6. Honestidad técnica (importante en oral)
+## 6. Qué pasa por el motor
 
-Hoy el DES está **completo y limpio en modo LIVE automático**.
-
-| Camino | ¿Pasa por `EventEngine`? | Comentario |
+| Camino de la ventana | ¿Pasa por `EventEngine`? | Suceso |
 |---|---|---|
-| LIVE + control automático | **Sí** | `schedule_event` + `step` |
-| LIVE manual (+/− barras) | Parcial | Física directa + avance de reloj a mano |
-| Experimentos live (EXP1–4) | Parcial | `tour.tick(state)` usa la misma física, pero el tick no se encola aún como `Evento` |
+| LIVE automático | Sí | `CicloTermicoNeutronico` |
+| LIVE manual (`+` / `−`) | Sí | `PasoManual` |
+| Experimentos 1 a 4 | Sí | `TickExperimento` |
+| `src/scripts/run_experiments.py` | No | Bucle numérico de consola, usado por la integración continua |
 
-**Cómo defenderlo sin pillarte:**  
-> “La arquitectura del motor es DES; el contrato de estado y la dinámica son únicos. LIVE demuestra la cola de eventos. Los experimentos live reutilizan la dinámica del dominio; la unificación total de EXP/manual en la cola es el siguiente refinamiento arquitectónico (iteración 2), sin cambiar la física numérica.”
-
-No digas que “todo el programa es un único heap de eventos al 100 %” — di la verdad: **motor DES + caminos de experimento que aún no están encolados**.
+Al cambiar de modo, `EventEngine.clear` vacía la cola y el modo nuevo cita su primer suceso. El runner de consola queda fuera de esa cola a propósito: es un segundo recorrido de los experimentos, documentado en [`como_corre_la_aplicacion.md`](como_corre_la_aplicacion.md).
 
 ---
 
-## 7. Relación con el plan de mañana (`develop2`)
+## 7. Registros
 
-Plan vigente (iteración 2): logs/gráficas → icono → **DES unificado + VA explícitas**.
+Cada sesión de la ventana deja tres carpetas con el mismo nombre:
 
-| Bloque del plan | Qué aporta a la arquitectura orientada a eventos |
-|---|---|
-| **A. Suite logs + gráficas** | Mejora **análisis de salidas** (Paso 5 del Tema 1): cada sesión/EXP deja evidencia reproducible. No cambia el DES, lo hace defendible. |
-| **B. Icono exe** | Empaquetado / demo (implantación). Cosmético. |
-| **C. Adaptación DES + VA** | Cierra el hueco de la §6: EXP y manual también `schedule_event` + `step`. Helpers U(0,1)/categórica/exponencial hacen explícito el Tema 3–4 en código. **Misma física; mejor relato arquitectónico.** |
-| **D. Suelo SCRAM (opcional)** | Clarifica un apaño didáctico del estado, no del motor de eventos. |
+- `logs/simulaciones/<sesión>/`
+- `logs/experimentos/<sesión>/expN.json`
+- `logs/validacion/<sesión>/graficas_validacion.html`
 
-**Orden sensato mañana:** primero que la demo deje logs/gráficas (para enseñar salidas); después el pase DES que el profesor asociará directamente a “lista de sucesos”.
-
-**EXP3 visual:** no se toca el aspecto; solo, si se unifica DES, el *cómo* se programa el tick bajo el capó.
+El aspecto del experimento 3 se mantiene: 45 % estable, barras al 0 % con inyección, SCRAM y recuperación. El tick de ese experimento es un suceso de la misma cola.
 
 ---
 
-## 8. Diagrama mental “pregunta del profesor → respuesta”
+## 8. Pregunta y respuesta
 
-| Pregunta | Respuesta en una frase | Señalas |
+| Pregunta | Respuesta | Dónde |
 |---|---|---|
 | ¿Dónde está el reloj? | `EventEngine.reloj_global_t` | `event_engine.py` |
 | ¿Dónde está la lista de sucesos? | `event_queue` (heap) | `event_engine.py` |
 | ¿Qué es un suceso? | `Evento(tiempo, nombre, callback)` | `base_event.py` |
-| ¿Quién cambia el estado? | El callback del evento (p. ej. ciclo térmico) | `control_loop.py` |
-| ¿La GUI es el simulador? | No; es la vista. El simulador es estado + motor + física | `run_gui.py` orquesta |
-| ¿Está 100 % DES hoy? | LIVE sí; EXP/manual se unifican en el plan de iteración 2 | esta doc §6–7 |
+| ¿Quién cambia el estado? | El callback del suceso | `control_loop.py`, `live_experiments.py` |
+| ¿La interfaz es el simulador? | La interfaz es la vista. El simulador es estado, motor y física | `run_gui.py` orquesta |
+| ¿Los tres modos de la ventana usan la cola? | Sí. El runner de consola no | esta sección 6 |
 
 ---
 
-## 9. Cierre para el tribunal
+## 9. Cierre
 
-ReactorPWR no es “un juego de barras con números”. Es un **modelo de simulación** con:
-
-- variables de estado validadas,  
-- **motor de eventos discretos**,  
-- dinámica estocástica,  
-- experimentación y validación.
-
-La orientación a eventos es la columna vertebral del LIVE y el marco al que se están alineando el resto de caminos de avance — explícitamente recogido en el plan de trabajo de `develop2`.
+ReactorPWR es un modelo de simulación con variables de estado validadas, motor de eventos discretos, dinámica estocástica y experimentación. En la ventana, el ciclo automático, el paso manual y los cuatro experimentos avanzan por la misma cola. El salto de reloj es la media de vuelo del lote que acaba de ejecutarse.
 
 ---
 
-*Documento de arquitectura para defensa — Diseño de modelos de simulación (UJA).*
+*Arquitectura del simulador. Diseño de modelos de simulación (UJA).*
