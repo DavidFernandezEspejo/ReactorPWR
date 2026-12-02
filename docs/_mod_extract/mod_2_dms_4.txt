@@ -1,0 +1,1265 @@
+Módulo I1: 
+Series aleatorias
+Diseño de modelos de simulación
+4º Curso, 1er. Cuatrimestre - Grado en Ingeniería 
+informática
+Escuela Politécnica Superior de Jaén
+Curso 2026-27
+
+Módulo I1
+: 
+Series aleatorias
+ T ema 3: Modelado de la distribuciones de probabilidad 
+de entrada
+ T ema 4: Generación y Verificación de series 
+aleatorias
+ T ema 5: Generación de observaciones de variables 
+aleatorias
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2026-27 2
+T ema 
+4: 
+Generación y Verificación de Series 
+Aleatorias
+ Introducción
+ Generadores Congruenciales Lineales
+ Otros Generadores Congruenciales
+ Verificación de Números Aleatorios
+ T estsgenerales para el estudio de la aleatoriedad 
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2026-27 3
+Introducción
+ La generación de números aleatorios constituye el corazón 
+de la simulación estocástica. 
+ La simulación de cualquier modelo que contiene 
+componentes aleatorios requiere de la aplicación de un 
+método para la generación de muestras independientes de 
+variables aleatorias, a partir de determinadas distribuciones 
+de probabilidad. 
+ Estas muestras son obtenidas mediante determinadas 
+transformaciones (dependientes de la distribución de 
+probabilidad) a partir de números distribuidos U(0, 1).
+ Estos números independientes, distribuidos U(0, 1) reciben el 
+nombre de números aleatorios.
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2026-27 4
+Introducción
+ Existen dos grandes clases de generadores de números 
+aleatorios: los generadores físicos y los generadores 
+aritméticos. 
+ La elección acerca de cuál de los dos resulta más 
+adecuado depende de la aplicación.
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2026-27 5
+Introducción
+ Generadores físicos. Son dispositivos físicos que emplean fuentes externas, 
+como son la desintegración de un material radioactivo o el ruido eléctrico de un 
+circuito, para generar números aleatorios.
+ Generadores aritméticos. Son algoritmos deterministas que son ejecutados 
+mediante el ordenador. 
+◦ Los buenos generadores aritméticos producen secuencias de números que son 
+indistinguibles de realizaciones independientes de variables uniformes. 
+◦ Existen dos grandes familias de generadores aritméticos: los generadores 
+lineales y los no lineales.
+◦ En simulación los generadores más comúnmente usados son los lineales.
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2026-27 6
+Introducción
+Generadores Físicos.
+ Los métodos más antiguos se realizaban esencialmente a 
+mano: tirar dados, usar cartas, extraer bolas de una urna 
+“perfectamente agitada”, etc. 
+ Durante la primera mitad del siglo XX, se construyeron 
+dispositivos mecánicos y eléctricos para la generación de 
+números aleatorios, tales como discos giratorios o circuitos 
+eléctricos basados en tubos de vacío con pulsaciones 
+aleatorias.
+ En algunos casos, los números aleatorios generados por 
+alguna técnica eran publicados en forma de tablas.
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2026-27 7
+Introducción
+Generadores Físicos.
+ La tabla de números aleatorios más ampliamente usada ha sido la 
+tabla generada por RAND Corporation en el año 1955. 
+ Una de las ventajas de esta tabla frente a las disponibles hasta 
+aquella fecha era su gran tamaño: un millón de dígitos aleatorios.
+ Disponer de secuencias suficientemente largas de números 
+aleatorios resultaba esencial.
+ La razón era que, cuando el tamaño de la tabla era insuficiente, ésta 
+debía reutilizarse varias veces durante la simulación, con el 
+consiguiente peligro de introducir correlaciones que falsearan los 
+resultados del estudio.
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2026-27 8
+Introducción
+Generadores Físicos.
+ En el año 1970, C.  Vincent propuso el siguiente método para la 
+generación de bits aleatorios: 
+◦ contar el número de pulsos generados aleatoriamente durante un 
+determinado intervalo de tiempo y, en función de que la suma obtenida sea par 
+o impar, seleccionar 0 o 1 respectivamente. 
+◦ Los pulsos pueden obtenerse midiendo con un detector una fuente radioactiva 
+o bien, más convenientemente, mediante un circuito que detecte los picos que 
+superan determinado valor, conectado a la salida de una fuente de ruido.
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2026-27 9
+Introducción
+Generadores Físicos.
+◦ Secuencias de pulsos aleatoriamente espaciados
+ Diodo Zener. Se utiliza un circuito para generar pulsos 
+aleatoriamente espaciados, usando un diodo Zener, polarizado en 
+el codo de su curva característica, como fuente de ruido.
+ Descomposición de muestras radioactivas. Existen 
+procedimientos, basados en la medida de la emisión de 
+muestras radioactivas, para generar un tren de pulsos con la 
+siguiente propiedad:
+ el intervalo de tiempo entre cada dos pulsos consecutivos es aleatorio, e 
+independiente de los intervalos de tiempo entre los demás pulsos.
+ Etc….
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2026-27 10
+Introducción
+Generadores Físicos.
+◦El interés en la construcción de “máquinas” generadoras de 
+números aleatorios sigue ciertamente vigente hoy en día. No 
+obstante, la aplicación de los generadores físicos en los estudios 
+de simulación presenta algunas desventajas:
+ Podría conectarse directamente la máquina generadora de números 
+aleatorios al ordenador. La desventaja de esta técnica es que no permite 
+reproducir exactamente las secuencias de números aleatorios previamente 
+generadas. Como se verá,  esto es necesario para poder aplicar las técnicas 
+de reducción de la varianza.
+ Podrían almacenarse en una tabla los números generados por este tipo de 
+máquinas y leer la tabla durante la simulación. Sin embargo, para poder 
+aplicar esta técnica a estudios de simulación complejos, en los que se 
+requiere millones de números aleatorios, hace falta usar memorias de gran 
+capacidad. Por otra parte, la lectura de los datos desde la tabla hace que la 
+ejecución de la simulación sea más lenta.
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2026-27 11
+Introducción
+Generadores Aritméticos.
+◦ Un buen generador de números aleatorios es aquel 
+que utiliza algoritmos determinísticos con una sólida 
+base matemática.
+◦ Generan sucesiones de números que se asemejan a 
+sucesiones de realizaciones de variables aleatorias 
+independientes U(0,1), sin serlo.
+◦ A este tipo de números se les denomina pseudo-
+aleatorios.
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2026-27 12
+Introducción
+ Generadores Aritméticos
+◦ El funcionamiento de estos generadores es simple:
+ Se elige una semilla inicial xo cualquiera y se genera una 
+sucesión de valores xn mediante una relación de 
+recurrencia xn=T(xn-1)
+ La sucesión de estados es periódica al trabajar con un 
+conjunto finito de estados.
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2026-27 13
+Introducción
+Generadores Aritméticos
+◦ Un buen generador de números pseudo-aleatorios 
+debe cumplir que:
+ La sucesión de valores debería asemejarse a realizaciones 
+independientes de una variable aleatoria U(0,1)
+ Los resultados sean reproducibles
+ Los valores generados tengan un ciclo lo más largo posible
+ El generador debe ser rápido y ocupar poca memoria 
+interna
+ Los valores deben ser independientes unos de otros
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2026-27 14
+Introducción
+ Generadores Aritméticos
+◦ Método de los cuadrados centrales (Von Neumann, 1946):
+ El método para obtener un nuevo número es extraer los 
+dígitos centrales del resultado de elevar al cuadrado el último 
+número de la secuencia. 
+ Por ejemplo, si se están generando números de 4 dígitos, el número 
+siguiente a 5232 se obtiene elevando éste al cuadrado, 52322=27373824, y 
+extrayendo los 4 dígitos centrales, es decir, 3738.
+ Análisis posteriores han demostrado que este método no tiene 
+buenas propiedades estadísticas, se generan ciclos rápidamente.
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2026-27 15
+Introducción
+ Generadores Aritméticos
+◦ Método de los cuadrados centrales (Von Neumann, 1946):
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2026-27 16
+
+Introducción
+ Generadores Aritméticos
+◦ Análisis posteriores han demostrado que el método de los 
+cuadrados medios no tiene buenas propiedades estadísticas, 
+con lo que no debe ser empleado.
+◦ Los números generados mediante los generadores 
+aritméticos no son aleatorios, si se entiende como tal que 
+sean impredecibles. 
+◦ Conocido el algoritmo empleado para generar los números 
+y el estado interno del mismo, se pueden predecir todos 
+los números obtenidos en las siguientes llamadas al 
+algoritmo.
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2026-27 17
+Introducción
+ Generadores Aritméticos
+◦ Algunos generadores aritméticos tienen una gran 
+calidad, entendiendo como tal que las secuencias de 
+números obtenidas “parecen” muestras independientes 
+de una distribución uniforme, U(0,1). 
+ Es decir, superan todos los tests estadísticos ideados para 
+distinguir secuencias aleatorias de aquellas que contienen algún 
+patrón u orden interno.
+◦ A continuación se van a describir algunos de los 
+generadores aritméticos más usados.
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2026-27 18
+T ema 
+4: 
+Generación y Verificación de Series 
+Aleatorias
+ Introducción
+ Generadores Congruenciales Lineales
+ Otros Generadores Congruenciales
+ Verificación de Números Aleatorios
+ T estsgenerales para el estudio de la aleatoriedad 
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2026-27 19
+Generadores 
+Congruenciales
+ Lineales
+ Fueron introducidos por D. H. Lehmer, en el 
+año 1951. 
+ Hoy en día es el tipo de generador 
+aritmético más frecuentemente usado en 
+simulación.
+ Generan secuencias de números pseudo-
+aleatorios.
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2026-27 20
+Generadores 
+Congruenciales
+ Lineales
+ La secuencia se obtiene aplicando la expresión:
+xi = (a·xi-1 + c) mod m, con 0xi<m n
+• x0, valor inicial o semilla, m>x0
+• a, multiplicador, 0a<m
+• c, incremento, 0c<m
+• m, módulo
+• Si c=0, el generador se denomina multiplicativo
+• Si c>0, el generador se denomina mixto.
+• Para que la sucesión pseudoaleatoria esté en el intervalo [0,1] 
+se obtiene el cociente xi/m
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2026-27 21
+Generadores 
+Congruenciales
+ Lineales
+ Periodo del generador:
+◦ Es la subcadena de la serie en la que no hay repeticiones 
+de números
+◦ Veamos un ejemplo:
+ xi = (5·xi-1 + 3) mod 16
+ x0=7
+ Los 33 primeros números generados  serían:
+ 7 6 1 8 11 10 5 12 15 14 9 0 3 2 13 4
+ 7 6 1 8 11 10 5 12 15 14 9 0 3 2 13 4
+ 7 6
+ Se puede comprobar que x1=x17=x33=6 y así sucesivamente…
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2026-27 22
+Generadores 
+Congruenciales
+ Lineales
+ Periodo del generador:
+◦ Este comportamiento cíclico es inevitable: si se genera un 
+valor que ya ha aparecido previamente, entonces se obtiene 
+la misma secuencia de valores que se obtuvo previamente, y 
+el ciclo de repite sin fin.
+◦ Esto es debido a que xi sólo depende del valor anterior en 
+la secuencia, xi-1.
+◦ La longitud del ciclo se llama periodo del generador, y se 
+representa: p.
+◦Puesto que 0 ≤ xi≤ m −1, se satisface: p ≤ m.
+◦ Interesan métodos con alta longitud de periodo
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2026-27 23
+Generadores 
+Congruenciales
+ Lineales
+ xn = (5·xn-1 + 1) mod 9, con x0=1
+ Ciclo de longitud 6<m=9
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2026-27 24
+
+Generadores 
+Congruenciales
+ Lineales
+ xn = (5·xn-1 + 3) mod 16, con x0=7
+ Ciclo de longitud 16, coincide con el módulo que es el máximo.
+ Se denomina de ciclo completo.
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2026-27 25
+
+Generadores 
+Congruenciales
+ Lineales
+ Generadores de periodo completo:
+◦ Cuando p = m, se dice que el generador congruencial
+lineal tiene periodo completo.
+◦ En un generador con periodo completo, cualquier 
+semilla x0 que se coja entre los números enteros {0, 1, . . 
+. ,m−1}, produce el ciclo entero en algún orden 
+determinado. 
+◦ En cambio, en los generadores que no tienen periodo 
+completo, la longitud del ciclo depende de la elección de 
+la semilla.
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2026-27 26
+Generadores 
+Congruenciales
+ Lineales
+ Generadores de periodo completo:
+◦ Un generador congruencial lineal, definido mediante la 
+expresión:
+ xi = (a·xi-1 + c) mod m
+◦ Tiene periodo completo si se satisfacen estas condiciones:
+1. El único entero positivo que divide (exactamente) tanto a ccomo a 
+m es el 1.
+2. Si q es un número primo (es decir, es divisible únicamente por sí 
+mismo y por 1)  que divide a m, entonces qdivide a a − 1.
+3. Si 4 divide a m, entonces 4 divide a − 1.
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2026-27 27
+Generadores 
+Congruenciales
+ Lineales
+ GCL mixtos: Selección del Módulo.
+◦ Puesto que buscamos periodos completos y ciclos 
+largos nos interesan módulos m grandes->ralentizan la 
+división.
+◦ Con el fin poder escoger m grande, y a la vez evitar 
+tener que realizar explícitamente la división por m, se ha 
+desarrollado una técnica denominada “división por 
+rebosamiento”. 
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2026-27 28
+Generadores 
+Congruenciales
+ Lineales
+ GCL mixtos: Selección del Módulo.
+◦ Para poder aplicarla, el valor del módulo debe escogerse de la 
+forma siguiente:
+ m=2b
+ donde b es el número de bits de la palabra binaria en la memoria el 
+ordenador (descontando el bit de signo).
+◦ La elección m = 2b permite realizar la división por m sacando 
+partido del rebosamiento: el mayor entero que puede representar 
+una palabra de b bits es 2b-1, con lo cual si se intenta almacenar 
+un entero w mayor (con h bits, donde h > b), se producirá una 
+pérdida de los h − b bits más significativos. Los b bits que quedan 
+almacenados son precisamente el resultado de la operación:
+ w (mod 2b)
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2026-27 29
+Generadores 
+Congruenciales
+ Lineales
+ GCL mixtos: Selección del Módulo.
+◦ Continuando con el ejemplo:
+ xi = (5·xi-1 + 3) mod 16
+◦ ¿Cómo puede utilizarse el rebosamiento para obtener x 7=12
+a partir de x 6= 5 en un ordenador de 4bit?. 
+ La representación binaria de 5x6+3 = 28 es la palabra 11100. 
+Como el ordenador sólo puede almacenar palabras de 4 bits, el bit 
+más significativo se pierde, quedando almacenado 1100, que es la 
+representación binaria de x7= 12.
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2026-27 30
+Generadores 
+Congruenciales
+ Lineales
+ GCL mixtos: Selección del Módulo.
+◦ m=2b es una buena elección para el módulo. 
+◦ Para que el generador mixto sea de periodo completo, a 
+debe satisfacer las dos condiciones siguientes:
+ Ser impar (Condición 1).
+ a − 1 debe ser divisible por 4 (Condiciones 2 y 3).
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2026-27 31
+Generadores 
+Congruenciales
+ Lineales
+ GCL mixtos: Selección del Multiplicador.
+◦ En los primeros trabajos que aparecieron sobre 
+generadores congruenciales lineales se prestó mucha 
+atención a la eficiencia en el cálculo del producto axi-1
+◦ Esto condujo a expresiones del multiplicador de la 
+forma: a=2k+1 donde k es un entero positivo.
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2026-27 32
+Generadores 
+Congruenciales
+ Lineales
+ GCL mixtos: Selección del Multiplicador.
+◦ El motivo de esta elección es que puede calcularse
+ axi-1=2kxi-1+xi-1
+◦ desplazando a la izquierda k bits la representación 
+binaria de xi-1, y sumando xi-1al n´umero obtenido del 
+desplazamiento.
+◦ No obstante, más adelante se descubrió que este tipo 
+de generadores tiene propiedades estadísticas pobres, 
+con lo cual no conviene usarlo.
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2026-27 33
+Generadores 
+Congruenciales
+ Lineales
+ GCL mixtos: Selección del Multiplicador.
+◦ ¿Cómo puede entonces escogerse a y c, cuando m=2b , 
+para obtener buenos generadores mixtos? 
+◦ Una respuesta indirecta a esta pregunta es que 
+generalmente es preferible usar los generadores 
+multiplicativos a los mixtos. 
+◦ Los generadores multiplicativos presentan similares 
+prestaciones y son más sencillos de usar y de entender. 
+◦ Por este motivo, son ampliamente usados.
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2026-27 34
+Generadores 
+Congruenciales
+ Lineales
+ GCL multiplicativos.
+◦ La gran ventaja de los generadores multiplicativos es su 
+sencillez, ya que el valor de c queda fijado por definición: 
+c = 0.
+◦ Aparentemente, su desventaja es que no tienen periodo 
+completo, ya que no satisfacen la Condición 1.
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2026-27 35
+Generadores 
+Congruenciales
+ Lineales
+ GCL multiplicativos.
+◦ En la práctica esta desventaja no supone ninguna 
+limitación, ya que escogiendo m y a adecuadamente
+puede conseguirse un periodo de longitud m − 1.
+◦ Las condiciones que deben satisfacerse en esta elección 
+son las enunciadas en un T eorema a continuación.
+◦ Los generadores multiplicativos en los que m y a se 
+escogen de la forma indicada en dicho teorema se 
+llaman generadores congruenciales lineales multiplicativos de 
+módulo primo.
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2026-27 36
+Generadores 
+Congruenciales
+ Lineales
+ GCL multiplicativos.
+◦ T eorema.El periodo del generador congruencial lineal 
+multiplicativo es igual a m − 1 si se cumplen las dos 
+condiciones siguientes:
+ Condición 1. El módulo, m, es un número entero primo. Por ejemplo, 
+igual al mayor número primo que sea menor que 2b.
+ Condición 2. El multiplicador, a, es una raíz primitiva de m. Es decir, el 
+número entero más pequeño, k, para el cual ak-1es divisible por m 
+es: k = m − 1.
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2026-27 37
+Generadores 
+Congruenciales
+ Lineales
+ GCL multiplicativos.
+◦ Los generadores congruenciales lineales multiplicativos de 
+módulo primo tienen la propiedad de que se obtiene cada 
+uno de los números {1, 2, . . . ,m− 1} una vez en cada 
+ciclo (obsérvese que se ha excluido el cero), con lo cual 
+la semilla puede ser cualquiera de estos números.
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2026-27 38
+Generadores 
+Congruenciales
+ Lineales
+ GCL multiplicativos.
+◦ Cuestiones sobre los generadores congruenciales lineales 
+multiplicativos de módulo primo:
+ ¿Cómo se obtiene una raíz primitiva del módulo?
+ Desde el punto de vista computacional la tarea no es fácil, con lo cual 
+habitualmente se recurre a valores ya calculados que se encuentran 
+disponibles. 
+ El valor de m se escoge de la forma: m = 2b− q, donde q es un 
+número entero positivo.
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2026-27 39
+T ema 
+4: 
+Generación y Verificación de Series 
+Aleatorias
+ Introducción
+ Generadores Congruenciales Lineales
+ Otros Generadores Congruenciales
+ Verificación de Números Aleatorios
+ T estsgenerales para el estudio de la aleatoriedad 
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2026-27 40
+Otros Generadores 
+Congruenciales
+ Aparte de los generadores congruenciales lineales, 
+existen otros tipos de generadores desarrollados 
+para obtener periodos más largos y mejores 
+propiedades estadísticas. 
+ Sin embargo, un generador congruencial lineal con 
+parámetros adecuados puede tener carácterísticas
+tan buenas (y a veces mejores) que estas 
+alternativas más complicadas.
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2026-27 41
+Otros Generadores 
+Congruenciales
+ Los generadores congruenciales lineales pueden 
+considerarse un caso particular de un tipo más 
+general de generadores, definidos mediante 
+expresiones del tipo:
+◦ xi = g (xi−1, xi−2, . . .) (mod m)
+◦ donde g es una función determinista.
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2026-27 42
+Otros Generadores 
+Congruenciales
+ Los generadores congruenciales cuadráticos son una 
+generalización obvia de los generadores lineales. 
+ Poseen la fórmula generatriz siguiente:
+◦ g (xi−1, xi−2, ...) = a´x2i-1+ax2i-1+c
+ xi sólo depende de xi−1 (y no de números
+anteriores), y dado que 0 ≤ xi≤ m−1, en 
+consecuencia el periodo de un generador
+congruencial cuadrático es a lo sumo m.
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2026-27 43
+Otros Generadores 
+Congruenciales
+ Se puede definir el generador congruencial lineal 
+generalizado como:
+xi=(a1xi-1 + a2xi-2 + ... + akxi-k) mod m
+◦ Se usa más de un elemento en la sucesión
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2026-27 44
+Otros Generadores 
+Congruenciales
+ Un caso particular de este tipo de generadores es 
+el generador de Fibonacci (el cual posee malas 
+propiedades estadísticas y, por tanto, es 
+desaconsejable su uso):
+xi = (xi-1 + xi-2) mod m
+Longitud de periodo > m, pero los resultados no son 
+satisfactoriamente aleatorios
+ O el de Green:
+xi = (xi-1 + xi-k) mod m
+Supera los tests de aleatoriedad para k16
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2026-27 45
+Otros Generadores 
+Congruenciales
+ Mitchell y Moore, 1958:
+xi = (xi-24 + xi-55) mod m; n55
+◦ Se ha de cumplir:
+→m debe ser par
+→Se han de generar de forma aleatoria 55 semillas, desde x0
+hasta x54, de forma que todas ellas no sean pares
+◦ Tiene una longitud de periodo grande y es rápido
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2026-27 46
+Otros Generadores 
+Congruenciales
+ Algoritmo para el generador de Mitchell y Moore:
+Para n=1 hasta 54 hacer
+Y[n]x55-n
+Fin_para
+j24; k55
+Mientras no fin
+Y[k]  (Y[k]+Y[j]) mod 2e
+Salida Y[k]
+ jj-1
+ kk-1
+Si j=0
+Entonces j55
+Si k=0
+Entonces k55
+Fin_mientras
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2026-27 47
+Utiliza el array de forma 
+circular, para tener 
+guardados los 55 valores 
+necesarios para calcular los 
+sucesivos. Es un generador 
+bastante bueno.
+Otros Generadores 
+Congruenciales
+ Generadores combinados.
+◦ Algunos investigadores han propuesto métodos para 
+combinar dos o más generadores independientes 
+(generalmente dos o tres generadores congruenciales
+lineales) de modo que el generador resultante tenga 
+mejores propiedades estadísticas que cada uno de los 
+generadores independientes que lo componen. 
+◦ La desventaja de este método es que aumenta el coste 
+computacional de generar cada número pseudo-
+aleatorio.
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2026-27 48
+Otros Generadores 
+Congruenciales
+ Generadores combinados.
+◦ Un generador combinado bien conocido, que emplea dos 
+generadores congruenciales lineales, es el siguiente:
+1. Inicialmente se llena un vector V = (v1,v2,…,vk) secuencialmente con los primeros k números obtenidos del primer generador congruencial lineal. 
+Se sugiere emplear k = 128.
+2. El segundo generador congruencial lineal se usa para obtener un entero 
+I distribuido uniformemente entre los enteros {1, 2, ..., k}. Este número 
+entero I es el índice del elemento del vector V que se toma como 
+primer número pseudo-aleatorio obtenido por el generador compuesto: 
+vI.
+3. A continuación se genera un nuevo número para reemplazar a vIen el vector V. Para ello se usa el primer generador.
+4. De nuevo, se usa el segundo generador para obtener el índice del 
+elemento de V que será el siguiente número obtenido por el generador 
+compuesto. Y así sucesivamente.
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2026-27 49
+Otros Generadores 
+Congruenciales
+ Generadores combinados.
+◦ Mezcla I (McLaren y Marsaglia)
+ Idea: Mediante un generador se permuta la salida producida por otro generador.
+{Xn}, 0xi<m; {Yn}, 0yi<m’
+ Algoritmo:
+Para j=0 hasta k-1 hacer
+V[j] xj
+Fin_para
+i0; jk
+Mientras no fin
+Xxj ; Yyi
+hEnt(k*Y/m’) (m’ es el módulo de {Yn} )
+Salida V[h]
+ V[h]X
+ jj+1; ii+1
+Fin_mientras 
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2026-27 50
+En la mayoría de los casos, la 
+sucesión resultante es más 
+aleatoria que la original {Xn}, y la 
+longitud de periodo es el mínimo 
+común múltiplo de las de {Xn} e 
+{Yn}.
+Otros Generadores 
+Congruenciales
+ Generadores combinados.
+◦ Mezcla II (Carter Bays y Durham)
+ Parecido al anterior, sólo usa una serie, {Xn}. Mejora la aleatoriedad de la serie original con un menor costo
+ Algoritmo:
+Para j=0 hasta k-1 hacer
+V[j] xj
+Fin_para
+Yxk
+Mientras no fin
+hEnt(k*Y/m) (m es el módulo de {Xn} )
+YV[h]
+Salida Y
+jj+1
+ V[h]xj
+Fin_mientras
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2026-27 51
+T ema 
+4: 
+Generación y Verificación de Series 
+Aleatorias
+ Introducción
+ Generadores Congruenciales Lineales
+ Otros Generadores Congruenciales
+ Verificación de Números Aleatorios
+ T estsgenerales para el estudio de la aleatoriedad 
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2026-27 52
+• Introducción.
+• Necesidad de mecanismos matemáticos para probar la aleatoriedad de 
+una serie
+• Aplicación de tests estadísticos a las series generadas o a los propios 
+generadores
+• Una secuencia puede comportarse como aleatoria para n tests (T1, T2, 
+…, Tn) y no serlo para Tn+1
+o En la práctica, si no se encuentran pruebas de que la serie es no aleatoria, 
+podemos considerarla como aleatoria (presunción de aleatoriedad)
+o La aleatoriedad no se puede determinar de forma perfecta y absoluta, sólo se 
+puede intentar de forma probabilística 
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2018-19 53
+Verificación de Números Aleatorios
+ Tipos de tests:
+- Empíricos: Estudian los números generados
+- T eóricos: Estudian el método utilizado
+ Objetivo:Validar la hipótesis nula, H0
+- Tests para la uniformidad:
+o H0: Ri ~ U(0,1)
+o H1: Ri /~ U(0,1)
+- Tests de independencia:
+o H0: Ri ~ independencia
+o H1: Ri /~ independencia
+ Nivel de confianza : Probabilidad de rechazar la hipótesis nula 
+cuando es cierta,
+ = P( rechazo H0 | H0 es cierta )
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2018-19 54
+Verificación de Números Aleatorios
+T ema 
+4: 
+Generación y Verificación de Series 
+Aleatorias
+ Introducción
+ Generadores Congruenciales Lineales
+ Otros Generadores Congruenciales
+ Verificación de Números Aleatorios
+ T estsgenerales para el estudio de la 
+aleatoriedad 
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2026-27 55
+ T estsempíricos
+◦ Posiblemente, la manera más sencilla de analizar un 
+generador es usarlo para obtener una secuencia de 
+números, y a continuación estudiar con qué probabilidad 
+estos números podrían haber sido obtenidos 
+muestreando una distribución U(0, 1). 
+◦ Una consecuencia evidente es que, puesto que sólo se 
+examina un segmento del ciclo, no se puede afirmar 
+nada acerca del resto del ciclo, que no ha sido estudiado. 
+◦ Existen innumerables tests de este tipo, los cuales se 
+denominan genéricamente tests empíricos.
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2018-19 56
+T ests
+generales para el estudio de la 
+aleatoriedad
+ 
+ T estsempíricos
+◦ Las dos propiedades deseables de los números aleatorios 
+son la uniformidad y la independencia.
+◦ Para contrastar si una determinada secuencia de números 
+las posee, se han desarrollado una serie de tests, que 
+pueden clasificarse en dos categorías, de acuerdo con estas 
+dos propiedades de interés: tests de uniformidad y tests de 
+independencia.
+ Tests de uniformidad. La hipótesis nula es que los números están 
+distribuidos uniformemente en el intervalo [0, 1].
+ Tests de independencia. La hipótesis nula es que los números de la 
+secuencia son independientes entre sí.
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2018-19 57
+T ests
+generales para el estudio de la 
+aleatoriedad
+ 
+ T estsempíricos
+◦ Cuando al aplicar un test de uniformidad o un test de 
+independencia se falla en refutar la hipótesis nula, 
+significa que no se ha encontrado evidencia de 
+uniformidad o dependencia empleando ese determinado 
+test en concreto. 
+◦ No obstante, siempre queda abierta la posibilidad de 
+que se descubra desuniformidad o dependencia usando 
+un test diferente.
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2018-19 58
+T ests
+generales para el estudio de la 
+aleatoriedad
+ 
+ T estsempíricos de uniformidad.
+◦ T est de Chi-Cuadrado (2)
+ El test chi-cuadrado también puede aplicarse para contrastar la 
+hipótesis de que la distribución empírica, obtenida de la 
+secuencia de números, está distribuida uniformemente en el 
+intervalo unidad. 
+ Para ello, debe tenerse en cuenta que no se han usado los datos 
+experimentales (la secuencia de números) para ajustar ninguno 
+de los parámetros de la distribución.
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2018-19 59
+T ests
+generales para el estudio de la 
+aleatoriedad
+ 
+ T estsempíricos de uniformidad.
+◦ T est de Chi-Cuadrado (2)
+ Definiciones:
+- Categorías: cada uno de los posibles resultados que se pueden obtener 
+al realizar un experimento
+- Probabilidad de cada categoría (pi): probabilidad de aparición de cada 
+categoría al realizar un experimento
+- Frecuencia teórica o esperada de cada categoría (Ei): es la 
+frecuencia con la que se espera que aparezca cada categoría después de 
+realizar n experimentos. Ei=npi
+- Frecuencia observada de cada categoría (Oi): es la frecuencia 
+obtenida para cada categoría después de realizar n experimentos
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2018-19 60
+T ests
+generales para el estudio de la 
+aleatoriedad
+ 
+ El test va a medir la discrepancia entre los valores 
+observados y los esperados
+para k categorías
+ Si V es bajo, las frecuencias observadas se parecen a las 
+esperadas
+ Si hay categorías más probables que otras,
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2018-19 61
+T est de Chi
+-
+Cuadrado (
+
+2
+)
+22
+22
+2
+11 )(...)()( kk EOEOEOV −++−+−=
+k
+kk
+E
+EO
+E
+EO
+E
+EOV 2
+2
+2
+22
+1
+2
+11 )(...)()( −++−+−=
+ La anterior fórmula es el estadístico de 2, y se puede 
+reescribir teniendo en cuenta que
+, para k categorías
+, para k categorías y n experimentos
+   , para k categorías y n experimentos 
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2018-19 62
+T est de Chi
+-
+Cuadrado (
+
+2
+)
+1
+1
+=
+=
+k
+i
+ip
+nE
+k
+i
+i =
+=1
+nO
+k
+i
+i =
+=1
+ Finalmente,
+ O su versión simplificada cuando todas las Ei son constantes
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2018-19 63
+T est de Chi
+-
+Cuadrado (
+
+2
+)
+nnp O n
+E
+EO
+E
+E
+E
+O
+E
+EOV
+k
+i i
+i
+k
+i i
+ii
+k
+i i
+i
+k
+i i
+i
+k
+i i
+ii
+2)(1
+2)()()(
+1
+2
+11
+2
+1
+2
+1
+2
+−+=
+=−+=−=
+
+
+=
+====
+np O nV k i i i −=  =1 2)(1
+V = k
+n
+O2 i - n
+i=1
+k
+å
+ ¿Valor razonable de V? Consultar tabla 
+(fila v = k – 1)
+ Si el valor en la fila v y la columna p es x, V será 
+menor o igual a x con probabilidad p, con n
+suficientemente grande 
+(Ei = npi 5,  1in)
+Caso de ser necesario: interpolación lineal
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2018-19 64
+T est de Chi
+-
+Cuadrado (
+
+2
+)
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2018-19 65
+T est de Chi
+-
+Cuadrado (
+
+2
+)
+
+ Se compara V con el valor obtenido en la tabla, y:
+◦ Si  Resultado rechazable
+◦ Si  Resultado 
+sospechoso
+◦ Si  Resultado casi 
+sospechoso
+◦ Si  Resultado aceptable
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2018-19 66
+T est de Chi
+-
+Cuadrado (
+
+2
+)
+
+
+
+
+
+)(%99
+%1)(
+xVP
+xVP
+1 < P(V £ x) £ 5%
+95% £ P(V £ x) < 99%
+ü
+ýï
+þï
+
+
+
+
+
+%95)(%90
+%10)(5
+xVP
+xVP
+%90)(10  xVP
+ Criterio:
+◦ Si obtenemos un resultado rechazable se rechaza la hipótesis
+◦ Si obtenemos resultados casi sospechosos un 25% o más de las veces 
+se rechaza
+◦ Si obtenemos resultados sospechosos más de tres veces se rechaza
+◦ En cualquier otro caso se acepta la hipótesis
+ El test de chi-cuadrado se suele aplicar al menos tres veces 
+sobre diferentes conjuntos de datos
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2018-19 67
+T est de Chi
+-
+Cuadrado (
+
+2
+)
+ Ejemplo:
+◦ Analizar la aleatoriedad de una secuencia de 100 números aplicando 
+Chi-Cuadrado, utilizando 5 clases que generan las siguientes frecuencias 
+observadas:
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2018-19 68
+T est de Chi
+-
+Cuadrado (
+
+2
+)
+
+ Ejemplo:
+◦ Analizar la aleatoriedad de una secuencia de 100 números aplicando 
+Chi-Cuadrado, utilizando 10 clases y un nivel de confianza =0,05.
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2018-19 69
+T est de Chi
+-
+Cuadrado (
+
+2
+)
+
+ Ejemplo:
+◦ Se desea estudiar, mediante la aplicación del test chi-cuadrado, la 
+uniformidad de una secuencia obtenida de un generador de un solo 
+dígito. La secuencia consta de n = 250 dígitos. Cada dígito puede 
+tomar un valor entero comprendido entre 0 y 9.
+◦ Se agrupan los dígitos de la secuencia en k = 10 (una clase por cada 
+dígito), obteniéndose la siguiente frecuencia experimental para cada 
+clase:
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2018-19 70
+T est de Chi
+-
+Cuadrado (
+
+2
+)
+
+ Ejemplo:
+◦ El estadístico vale
+◦ Para un nivel de significación del 5% (es decir, = 0.05), el valor del 
+punto crítico
+◦ Puesto que                                  , puede concluirse que este 
+generador no se comporta, con un nivel de significación del 5%, como 
+un generador de variables aleatorias independientes e idénticamente
+distribuidas.
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2018-19 71
+T est de Chi
+-
+Cuadrado (
+
+2
+)
+c 2 = 1
+25
+(fi - 25)2 = 23.29
+i:1
+10
+å
+c 2 9,0.95 =16.919
+c 2 = 23.29 > c 2 9,0.95 =16.919
+ T estsempíricos de uniformidad.
+◦ T est de Kolmogorov-Smirnov
+ El test de Kolmogorov-Smirnov (abreviadamente, test K-S) compara 
+la probabilidad acumulada de la distribución uniforme, FX(x) = x 
+para 0 ≤ x≤ 1, con la probabilidad acumulada empírica obtenida 
+de la secuencia, 
+ F* X(x)=(número de x1,…,xn que son <=x)/N
+ Si la hipótesis nula es verdadera, a medida que se aumenta la 
+longitud de la secuencia, N, la distribución empírica F*X(x) se va 
+aproximando cada vez más a la distribución teórica FX(x). 
+ El test de Kolmogorov-Smirnov se basa en la mayor desviación 
+absoluta entre F*X(x) y FX(x) sobre el rango de la variable 
+aleatoria.
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2018-19 72
+T ests
+generales para el estudio de la 
+aleatoriedad
+ 
+ Para n observaciones independientes de una variable aleatoria 
+x1,…,xn, su función de distribución empírica F*X(x) es,
+ Para n grande, la función de distribución empírica es una buena 
+aproximación de la función de distribución teórica.
+ Si la serie no es aleatoria, la función de distribución empírica no se 
+aproxima a la teórica.
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2018-19 73
+T est de Kolmogorov
+-
+Smirnov (KS)
+F* X(x) = número _ de _ x1, x2,..., xn £ x N
+ El estadístico del test es el siguiente:
+ Si se satisface la hipótesis nula, el valor obtenido del 
+estadístico D es una observación aleatoria de una 
+distribución que es conocida, y que depende de la 
+longitud, N, de la secuencia.
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2018-19 74
+T est de Kolmogorov
+-
+Smirnov (KS)
+D = máx FX(x) - F* X(x)
+ Para aplicar el test de K-S a la comparación de la 
+distribución de la secuencia con la distribución uniforme, 
+pueden seguirse los pasos siguientes:
+1. Ordenar los números de la secuencia en orden creciente. Sea 
+x(i) la i-ésima menor observación. Es decir: x(1)≤ x(2)≤ …≤ x(N).
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2018-19 75
+T est de Kolmogorov
+-
+Smirnov (KS)
+2. Calcular la distancia máxima, D, entre las dos 
+probabilidades acumuladas:
+ Este procedimiento para calcular D se basa en que la distancia vertical máxima entre las dos gráficas siempre se da 
+en uno de los puntos en los que se produce un salto en la distribución empírica. Por este motivo, sólo es preciso 
+considerar aquellos valores del intervalo [0, 1] que corresponden con alguno de los valores de la secuencia.
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2018-19 76
+T est de Kolmogorov
+-
+Smirnov (KS)
+D+ = máx
+1£i£N
+i
+N - x(i)
+üýþ ì í î
+D- = máx
+1£i£N
+x(i) - i -1 N üýþ ìí î
+D = m áx D+, D- }{
+3. Determinar el valor crítico, Dα, de la tabla, para el 
+nivel de significación deseadoα, y la longitud de la 
+secuencia, N.
+4. Si el estadístico de la secuencia D es mayor que 
+el valor crítico, Dα, entonces se rechaza la 
+hipótesis nula. 
+◦ Por el contrario, si D ≤ Dα, entonces no existe 
+evidencia para rechazar la hipótesis nula, con lo cual la 
+secuencia pasa el test de K-S.
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2018-19 77
+T est de Kolmogorov
+-
+Smirnov (KS)
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2018-19 78
+T est de Kolmogorov
+-
+Smirnov (KS)
+
+ Ejemplo:
+◦ Supongamos que tenemos 5 números generados:
+ 0.44, 0.81, 0.14, 0.05, 0.93
+◦ Se desea aplicar un test de uniformidad utilizando 
+Kolmogorov-Smirnov con un nivel de significación =0.05.
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2018-19 79
+T est de Kolmogorov
+-
+Smirnov (KS)
+ Ejemplo:
+ 0.44, 0.81, 0.14, 0.05, 0.93
+ Los cálculos intermedio realizados.
+◦ Los estadísticos valen D+=0.26 y D-=0.21, con lo cual D=0.26
+◦ El valor crítico de D, obtenido de la tabla para =0.05 y N = 5, es 
+0.565. Puesto que el valor calculado, 0.26, es menor que el valor 
+tabulado, 0.565, no se rechaza la hipótesis de que la distribución de los 
+números generados es igual a la distribución uniforme.
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2018-19 80
+T est de Kolmogorov
+-
+Smirnov (KS)
+
+ T estsempíricos de independencia.
+◦ Supóngase una secuencia de 100 números tales que los 10 
+primeros están en el rango 0.01 − 0.1, los 10 siguientes 
+están en el rango 0.11 − 0.20, y así sucesivamente. 
+◦ Esta secuencia pasará los tests de frecuencia con facilidad, 
+pero la ordenación de los números producida por el 
+generador no es aleatoria.
+◦ Los test ideados para descubrir las dependencias entre los 
+números de la secuencia se denominan tests de 
+independencia. 
+◦ Existen muchos tipos diferentes de tests de independencia.
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2018-19 81
+T ests
+generales para el estudio de la 
+aleatoriedad
+ 
+ 1er requerimiento: Números uniformemente 
+distribuidos entre 0 y 1
+ Opciones:
+a)Usar KS con F(x)=x, 0x1
+b)Usar una secuencia entera, dado d, y contar, para cada 
+0r<d, las veces que Yj = r. Se aplica entonces 2 con k = 
+d categorías y p = 1/d para cada categoría
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2018-19 82
+T est de frecuencias
+ 
+ Se desea que pares de números sucesivos estén 
+uniformemente distribuidos y sean independientes
+ Procedimiento:
+◦ a) Se contabilizan las ocurrencias de cada pareja (Y2j, 
+Y2j+1) = (q, r), para 0j<n y para 0q, r<d
+◦ b) Se aplica 2 con k = d2 categorías y p = 1/d2 para cada 
+categoría. Debe ocurrir que n5d2 
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2018-19 83
+T est de series
+ Características:
+•Se puede generalizar para tríos, cuartetos…
+• d debe ser bajo para evitar tener demasiadas categorías
+• Para grupos de 4 o más elementos, se usa otro tipo de 
+tests
+• Aunque tengamos 2n elementos, sólo usamos n
+observaciones
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2018-19 84
+T est de series
+ Este contraste analiza la tendencia de los datos a 
+concentrarse dentro de ciertos subintervalos.
+ Se examina la longitud de los huecos entre 
+ocurrencias de Uj en un cierto rango. Sean 0, 1, 
+consideramos las longitudes de subsecuencias
+consecutivas Uj, Uj+1, …, Uj+r, donde Uj+r cae entre  y 
+, pero el resto no.
+ La subsecuencia de r+1 elementos representa un 
+hueco de longitud r
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2018-19 85
+T est de huecos o distancias
+ Ejemplo: Consideremos la secuencia 
+{0.7,0.3,0.1,0.2,0.8,0.75}
+◦ Si consideramos el intervalo [0.6,0.9)
+◦ Los números 0.7,0.3.0.1,0.2,0.8 forman un hueco de 
+longitud 3
+◦ Los números 0.8,0.75 forman un hueco de longitud 0
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2018-19 86
+T est de huecos o distancias
+ Algoritmo (para contar longitudes de huecos):
+j–1 ; s0
+PARA r=0 HASTA t
+cont(r)0
+FIN_PARA
+MIENTRAS s<n HACER
+r0
+jj+1
+MIENTRAS uj[a,b]
+rr+1
+jj+1
+FIN_MIENTRAS
+SI rt
+ENTONCES
+cont(t)cont(t)+1
+SI NO
+cont(r)cont(r)+1
+FIN_SI
+ss+1
+FIN_MIENTRAS
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2018-19 87
+T est de huecos o distancias
+ Se aplica a continuación 2 con k = t+1 categorías, 
+frecuencia observada cont(0), …, cont(t) y 
+probabilidades p0 = p, p1 = p(1 – p), p2 = p(1 – p)2, …, pt = p(1 – p)t
+• p = –, la probabilidad de que uj<
+• n y t se han de elegir
+• cont(r) preferiblemente superior a 5
+• A menudo se considera  = 0 ó  = 1 para omitir una 
+de las comparaciones necesarias para determinar 
+uj<
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2018-19 88
+T est de huecos o distancias
+ Se examina la longitud de las subsecuencias
+monótonas (crecientes o decrecientes) de la 
+secuencia original
+ Dada u0, u1,…un-1, el algoritmo determinará las 
+longitudes de las rachas ascendentes en la 
+secuencia
+ Al final del algoritmo, cont(r) tendrá el nº de rachas 
+de longitud r para 1r<t y cont(t) el nº de rachas de 
+longitud t o mayor
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2018-19 89
+T est de rachas
+ 
+ Algoritmo:
+j–1 ; s0
+PARA r=0 HASTA t
+cont(r)0
+FIN_PARA
+MIENTRAS s<n HACER
+r0
+jj+1
+MIENTRAS uj < uj+1 HACER
+rr+1
+jj+1
+FIN_MIENTRAS
+SI rt
+ENTONCES
+cont(t)cont(t)+1
+SI NO
+cont(r)cont(r)+1
+FIN_SI
+ss+1
+jj+1
+FIN_MIENTRAS
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2018-19 90
+T est de rachas
+ 
+ Considerando las longitudes de las rachas 
+presentes en la secuencia de partida, construimos 
+una nueva variable que mide dichas longitudes.
+ Es decir contabilizaremos las frecuencias 
+observadas de cada longitud de racha.
+ Sobre dicha variable desarrollaremos un contraste 
+basado en 2
+Diseño de modelos de simulación - Grado en Ing. Informática - UJA 2018-19 91
+T est de rachas
+ 
+T ema 4
+: 
+Generación y Verificación de 
+Series Aleatorias
+Diseño de modelos de simulación
+4º Curso, 1er. Cuatrimestre - Grado en Ingeniería 
+informática
+Escuela Politécnica Superior de Jaén
+Curso 2026-27
