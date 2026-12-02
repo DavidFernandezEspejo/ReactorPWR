@@ -58,6 +58,7 @@ class ReactorDashboard:
         self._clicked_restart = False
         self._clicked_experiment: int | None = None
         self._dragging_speed = False
+        self.panel_w = 360
         self.restart_button = pygame.Rect(24, height - 78, 140, 40)
         self.speed_track = pygame.Rect(190, height - 58, 180, 12)
         self.exp_buttons: list[tuple[int, pygame.Rect]] = []
@@ -77,24 +78,52 @@ class ReactorDashboard:
 
     def _layout_controls(self) -> None:
         bar_top = self.height - self.CONTROLS_H
-        self.restart_button = pygame.Rect(20, bar_top + 28, 130, 40)
-        self.speed_track = pygame.Rect(170, bar_top + 48, 170, 12)
+        narrow = self.width < 1100
+        self.panel_w = 280 if narrow else 360
+        restart_w = 110 if narrow else 130
+        track_w = 120 if narrow else 170
+        self.restart_button = pygame.Rect(12, bar_top + 28, restart_w, 40)
+        self.speed_track = pygame.Rect(
+            self.restart_button.right + 16, bar_top + 48, track_w, 12
+        )
         self.exp_buttons = []
-        bx = self.speed_track.right + 28
+        bx = self.speed_track.right + 16
+        btn_w = 48 if narrow else 58
         for i in range(1, 5):
-            self.exp_buttons.append((i, pygame.Rect(bx, bar_top + 28, 58, 40)))
-            bx += 64
+            if bx + btn_w > self.width - 8:
+                break
+            self.exp_buttons.append((i, pygame.Rect(bx, bar_top + 28, btn_w, 40)))
+            bx += btn_w + 6
 
     def _layout_views(self) -> None:
         self._layout_controls()
         bar_top = self.height - self.CONTROLS_H
-        panel_w = 360
         self.core_view = CoreView(
-            x=panel_w + 30,
-            y=20,
-            width=max(500, self.width - panel_w - 50),
-            height=max(360, bar_top - 28),
+            x=self.panel_w + 16,
+            y=12,
+            width=max(160, self.width - self.panel_w - 28),
+            height=max(160, bar_top - 20),
         )
+
+    def _adopt_window_size(self, width: int, height: int) -> None:
+        """Acepta el tamaño que ya aplicó el compositor.
+
+        En Hyprland (y cualquier WM de mosaico) volver a llamar a
+        ``set_mode`` pide otro tamaño, el compositor responde con otro
+        VIDEORESIZE y la ventana entra en bucle.
+        """
+        width = int(width)
+        height = int(height)
+        if width < 320 or height < 240:
+            return
+        if width == self.width and height == self.height:
+            return
+        self.width = width
+        self.height = height
+        surface = pygame.display.get_surface()
+        if surface is not None:
+            self.screen = surface
+        self._layout_views()
 
     def render(self, state: CoreState, ui: dict[str, Any] | None = None) -> bool:
         if self.headless:
@@ -113,11 +142,7 @@ class ReactorDashboard:
             if event.type == pygame.QUIT:
                 return False
             if event.type == pygame.VIDEORESIZE and not self.fullscreen:
-                self.width, self.height = max(1024, event.w), max(640, event.h)
-                self.screen = pygame.display.set_mode(
-                    (self.width, self.height), pygame.RESIZABLE
-                )
-                self._layout_views()
+                self._adopt_window_size(event.w, event.h)
             if event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_F11:
                     self.toggle_fullscreen()
@@ -168,17 +193,25 @@ class ReactorDashboard:
         return True
 
     def toggle_fullscreen(self) -> None:
-        self.fullscreen = not self.fullscreen
-        if self.fullscreen:
+        entering = not self.fullscreen
+        if entering:
             self.windowed_size = (self.width, self.height)
-            info = pygame.display.Info()
-            self.width, self.height = info.current_w, info.current_h
-            self.screen = pygame.display.set_mode((self.width, self.height), pygame.FULLSCREEN)
-        else:
-            self.width, self.height = self.windowed_size
-            self.screen = pygame.display.set_mode(
-                (self.width, self.height), pygame.RESIZABLE
-            )
+        toggle = getattr(pygame.display, "toggle_fullscreen", None)
+        if toggle is None:
+            return
+        try:
+            ok = bool(toggle())
+        except pygame.error:
+            return
+        if not ok:
+            return
+        self.fullscreen = entering
+        surface = pygame.display.get_surface()
+        if surface is not None:
+            self.screen = surface
+            width, height = surface.get_size()
+            if width > 0 and height > 0:
+                self.width, self.height = width, height
         self._layout_views()
 
     def consume_key(self) -> int | None:
@@ -209,7 +242,12 @@ class ReactorDashboard:
         self.sim_speed = round(self.SPEED_MIN + t * (self.SPEED_MAX - self.SPEED_MIN), 2)
 
     def _draw_sidebar(self, state: CoreState, visible_neutrons: int) -> None:
-        panel = pygame.Rect(12, 12, 360, self.height - self.CONTROLS_H - 20)
+        panel = pygame.Rect(
+            12,
+            12,
+            self.panel_w,
+            max(40, self.height - self.CONTROLS_H - 20),
+        )
         pygame.draw.rect(self.screen, (22, 28, 38), panel, border_radius=12)
         pygame.draw.rect(self.screen, (70, 95, 130), panel, width=2, border_radius=12)
 

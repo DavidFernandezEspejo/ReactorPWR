@@ -16,6 +16,9 @@ class FakeFont:
     def render(self, text, _antialias, _color):
         return text
 
+    def size(self, text):
+        return (len(str(text)) * 8, 14)
+
 
 class FakeClock:
     def tick(self, _fps: int) -> None:
@@ -96,6 +99,52 @@ def test_consume_experiment_click() -> None:
     dashboard._clicked_experiment = 3
     assert dashboard.consume_experiment_click() == 3
     assert dashboard.consume_experiment_click() is None
+
+
+def test_video_resize_adopts_compositor_size_without_set_mode(monkeypatch) -> None:
+    import src.visualization.dashboard as dashboard_module
+
+    fake_screen = FakeScreen()
+    set_mode_calls = {"n": 0}
+
+    def set_mode(*_a, **_k):
+        set_mode_calls["n"] += 1
+        return fake_screen
+
+    monkeypatch.setattr(dashboard_module.pygame, "init", lambda: None)
+    monkeypatch.setattr(dashboard_module.pygame.display, "set_mode", set_mode)
+    monkeypatch.setattr(dashboard_module.pygame.display, "get_surface", lambda: fake_screen)
+    monkeypatch.setattr(dashboard_module.pygame.display, "set_caption", lambda _title: None)
+    monkeypatch.setattr(
+        dashboard_module.pygame.font, "SysFont", lambda *_a, **_k: FakeFont()
+    )
+    monkeypatch.setattr(dashboard_module.pygame.time, "Clock", lambda: FakeClock())
+    monkeypatch.setattr(dashboard_module.pygame.time, "get_ticks", lambda: 2000)
+    monkeypatch.setattr(dashboard_module.pygame.display, "flip", lambda: None)
+    monkeypatch.setattr(
+        dashboard_module.pygame.event,
+        "get",
+        lambda: [
+            SimpleNamespace(type=dashboard_module.pygame.VIDEORESIZE, w=757, h=903)
+        ],
+    )
+    monkeypatch.setattr(dashboard_module.pygame.draw, "rect", lambda *_a, **_k: None)
+    monkeypatch.setattr(dashboard_module.pygame.draw, "line", lambda *_a, **_k: None)
+    monkeypatch.setattr(
+        "src.visualization.dashboard.CoreView",
+        lambda *a, **k: SimpleNamespace(
+            draw=lambda *a, **k: None,
+            visible_neutrons=0,
+            field=SimpleNamespace(particles=[]),
+        ),
+    )
+
+    dashboard = ReactorDashboard(headless=False)
+    assert set_mode_calls["n"] == 1
+    assert dashboard.render(CoreState()) is True
+    assert set_mode_calls["n"] == 1
+    assert (dashboard.width, dashboard.height) == (757, 903)
+    assert dashboard.core_view is not None
 
 
 def test_dashboard_consume_key_clears_buffer(monkeypatch) -> None:
