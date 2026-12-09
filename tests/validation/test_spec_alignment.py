@@ -11,9 +11,8 @@ import pytest
 def test_required_docs_exist() -> None:
     root = Path(__file__).resolve().parents[2]
     required = [
-        root / "docs" / "spec_summary.md",
-        root / "docs" / "traceability.md",
-        root / "docs" / "classes_reference.md",
+        root / "docs" / "especificacion_actualizada.md",
+        root / "docs" / "Especificación Diseño de Modelos de Simulación.pdf",
         root / "README.md",
         root / "requirements.txt",
     ]
