@@ -1,3 +1,5 @@
+"""Reexporta tres funciones de fisica. La ventana importa physics.py directo."""
+
 from src.core.physics import (
     calculate_keff,
     calculate_thermodynamics,

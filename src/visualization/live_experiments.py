@@ -93,6 +93,7 @@ def _physics_step(
 
 @dataclass
 class LiveExperimentSession:
+    """Guion de un experimento de la ventana: fases, cuentas del lote y resultado."""
     index: int
     title: str
     goal: str
@@ -126,6 +127,7 @@ class LiveExperimentSession:
 
     @classmethod
     def create(cls, index: int) -> LiveExperimentSession:
+        """Construye la sesion 1, 2, 3 o 4 con su titulo, objetivo y duracion de fase."""
         meta = {
             1: (
                 "Punto de equilibrio",
@@ -158,6 +160,7 @@ class LiveExperimentSession:
         )
 
     def start(self, state: CoreState) -> None:
+        """Pone la primera fase y deja el primer salto de reloj en el vuelo de esa fase."""
         self.status = "running"
         self.phase_i = 0
         self.step_in_phase = 0
@@ -185,6 +188,11 @@ class LiveExperimentSession:
             self.last_generation_s = flight_sum / sampled
 
     def _setup_phase(self, state: CoreState) -> None:
+        """Escribe barras, caudal, vuelo, sesgo y permiso de SCRAM de esta fase.
+
+        El sorteo ocurre despues, en ``tick``. El lazo automatico de LIVE no
+        corre mientras el experimento esta activo.
+        """
         self.step_in_phase = 0
         self.samples_keff = []
         self.samples_mwe = []
@@ -314,6 +322,12 @@ class LiveExperimentSession:
             ]
 
     def tick(self, state: CoreState) -> bool:
+        """Avanza un ciclo de la fase. Devuelve False cuando el experimento termina.
+
+        El ``keff`` archivado y la vida media salen de los neutrones de este
+        lote, acumulados en la fase. ``last_generation_s`` es el salto con el
+        que el suceso cita el tick siguiente.
+        """
         if self.status != "running":
             return False
 

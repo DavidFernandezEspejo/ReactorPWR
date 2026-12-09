@@ -136,7 +136,7 @@ El aspecto del experimento 3 se mantiene: 45 % estable, barras al 0 % con inyecc
 | ¿Qué es un suceso? | `Evento(tiempo, nombre, callback)` | `base_event.py` |
 | ¿Quién cambia el estado? | El callback del suceso | `control_loop.py`, `live_experiments.py` |
 | ¿La interfaz es el simulador? | La interfaz es la vista. El simulador es estado, motor y física | `run_gui.py` orquesta |
-| ¿Los tres modos de la ventana usan la cola? | Sí. El runner de consola no | esta sección 6 |
+| ¿LIVE y los experimentos usan la cola? | Sí. El runner de consola no | esta sección 6 |
 
 ---
 

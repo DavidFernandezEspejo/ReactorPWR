@@ -18,7 +18,7 @@ except ModuleNotFoundError:
 
 
 def jit_decorator(*args, **kwargs):
-    # Fallback para entornos donde numba no esté disponible.
+    """Aplica numba si esta instalado. Si no, deja la funcion en Python puro."""
     if _numba_njit is None:
         def _decorator(func):
             return func
@@ -62,6 +62,11 @@ def interaction_probabilities(
 def _simulate_neutron_batch_kernel(
     initial_neutrons: int, p_fision: float, p_fision_captura: float
 ) -> tuple[int, int]:
+    """Un uniforme por neutron: fision (3 producidos), captura o fuga.
+
+    El tiempo de vuelo no se sortea aqui. El generador es el de numba, distinto
+    del de NumPy que usa los vuelos.
+    """
     producidos = 0
     destruidos = 0
 
@@ -142,6 +147,7 @@ def simulate_neutron_generation(
 
 
 def calculate_keff(producidos: int, destruidos: int) -> float:
+    """Cociente producidos / destruidos del lote. Cero si no hubo colisiones."""
     if destruidos <= 0:
         return 0.0
     return producidos / destruidos

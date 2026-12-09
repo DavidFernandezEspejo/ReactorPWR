@@ -9,6 +9,7 @@ from src.visualization.core_views import MAX_VISIBLE_NEUTRONS, CoreView
 
 
 def _wrap_text(text: str, font: pygame.font.Font, max_width: int) -> list[str]:
+    """Parte un texto en lineas que caben en el ancho del panel."""
     words = text.split()
     if not words:
         return [""]
@@ -26,7 +27,7 @@ def _wrap_text(text: str, font: pygame.font.Font, max_width: int) -> list[str]:
 
 
 class ReactorDashboard:
-    """Interfaz PWR: panel, planta, controles inferiores sin solaparse."""
+    """Ventana pygame. Dibuja el estado y recoge teclas. No calcula el keff ni el calor."""
 
     CONTROLS_H = 96
     SPEED_MIN = 0.05
@@ -39,6 +40,10 @@ class ReactorDashboard:
         height: int = 720,
         headless: bool = False,
     ) -> None:
+        """Abre la ventana, o queda sin superficie si ``headless`` es verdadero.
+
+        El modo sin ventana lo usan los tests. No ejecuta fisica.
+        """
         self.headless = headless
         self.width = width
         self.height = height
@@ -77,6 +82,7 @@ class ReactorDashboard:
             self._last_ticks = pygame.time.get_ticks()
 
     def _layout_controls(self) -> None:
+        """Coloca reinicio, slider de velocidad y botones EXP1-4 en la barra inferior."""
         bar_top = self.height - self.CONTROLS_H
         narrow = self.width < 1100
         self.panel_w = 280 if narrow else 360
@@ -96,6 +102,7 @@ class ReactorDashboard:
             bx += btn_w + 6
 
     def _layout_views(self) -> None:
+        """Recalcula la vasija al cambiar el tamaño de la ventana."""
         self._layout_controls()
         bar_top = self.height - self.CONTROLS_H
         self.core_view = CoreView(
@@ -126,6 +133,11 @@ class ReactorDashboard:
         self._layout_views()
 
     def render(self, state: CoreState, ui: dict[str, Any] | None = None) -> bool:
+        """Dibuja un frame y lee el teclado. Devuelve False si se cierra la ventana.
+
+        ``ui`` trae el modo, la pausa y las lineas del experimento. El estado
+        que pinta ya lo calculo el suceso. La pausa congela tambien el dibujo.
+        """
         if self.headless:
             return True
 
@@ -193,6 +205,7 @@ class ReactorDashboard:
         return True
 
     def toggle_fullscreen(self) -> None:
+        """Alterna pantalla completa sin volver a pedir un tamaño al compositor."""
         entering = not self.fullscreen
         if entering:
             self.windowed_size = (self.width, self.height)
@@ -215,21 +228,25 @@ class ReactorDashboard:
         self._layout_views()
 
     def consume_key(self) -> int | None:
+        """Devuelve la ultima tecla pulsada y la olvida, para no repetirla al frame siguiente."""
         key = self._last_key
         self._last_key = None
         return key
 
     def consume_restart_click(self) -> bool:
+        """True una sola vez si en este frame se pulso el boton de reinicio."""
         clicked = self._clicked_restart
         self._clicked_restart = False
         return clicked
 
     def consume_experiment_click(self) -> int | None:
+        """Indice 1-4 del boton EXP pulsado en este frame, o None."""
         idx = self._clicked_experiment
         self._clicked_experiment = None
         return idx
 
     def _speed_knob_rect(self) -> pygame.Rect:
+        """Rectangulo del mando del slider, segun la velocidad de dibujo actual."""
         span = self.SPEED_MAX - self.SPEED_MIN
         t = (self.sim_speed - self.SPEED_MIN) / span
         t = max(0.0, min(1.0, t))
@@ -237,11 +254,17 @@ class ReactorDashboard:
         return pygame.Rect(x, self.speed_track.y - 6, 16, 24)
 
     def _update_speed_from_mouse(self, mouse_x: int) -> None:
+        """Traduce la posicion del raton a un factor entre 0,05 y 2.
+
+        Ese factor acelera o frena el ritmo al que se pide el suceso ya citado.
+        No cambia el salto de reloj, que sigue siendo la media de vuelo.
+        """
         t = (mouse_x - self.speed_track.x) / max(1, self.speed_track.w)
         t = max(0.0, min(1.0, t))
         self.sim_speed = round(self.SPEED_MIN + t * (self.SPEED_MAX - self.SPEED_MIN), 2)
 
     def _draw_sidebar(self, state: CoreState, visible_neutrons: int) -> None:
+        """Panel izquierdo: tiempo, neutrones, barras, temperatura, keff, potencia y SCRAM."""
         panel = pygame.Rect(
             12,
             12,
@@ -312,6 +335,7 @@ class ReactorDashboard:
                 y += 16
 
     def _draw_controls_bar(self, visible_neutrons: int) -> None:
+        """Barra inferior: reinicio, velocidad de dibujo, EXP1-4 y el mensaje de modo."""
         bar_top = self.height - self.CONTROLS_H
         pygame.draw.rect(self.screen, (18, 22, 30), (0, bar_top, self.width, self.CONTROLS_H))
         pygame.draw.line(
@@ -399,5 +423,6 @@ class ReactorDashboard:
             )
 
     def close(self) -> None:
+        """Cierra pygame. En modo sin ventana no hace nada."""
         if not self.headless:
             pygame.quit()

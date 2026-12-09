@@ -22,7 +22,7 @@ Cuando alguien lanza la app:
    - si no está en pausa, `EventEngine.step` ejecuta el suceso ya citado (ciclo automático, paso manual o tick de experimento). El suceso, al terminar, cita el siguiente con la media de vuelo.
 4. Al salir, exporta telemetría y cierra pygame.
 
-La interfaz pinta y recoge la entrada. El modelo vive en `CoreState`, la física y la cola de eventos. Los tres modos de avance de la ventana pasan por esa cola.
+La interfaz pinta y recoge la entrada. El modelo vive en `CoreState`, la física y la cola de eventos. LIVE y los experimentos de la ventana pasan por esa cola.
 
 ---
 

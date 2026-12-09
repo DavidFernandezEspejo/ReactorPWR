@@ -97,7 +97,7 @@ Documentación, empaquetado y marcas de paquete. No deciden ningún suceso.
 | `docs/guia_archivos.md` | Recorrido de ficheros y funciones. |
 | `docs/classes_reference.md` | Referencia de clases. |
 | `docs/como_corre_la_aplicacion.md` | Este mapa: ventana, tests y lo demás. |
-| `docs/tres_modos.md` | LIVE, experimentos de la ventana y validación. |
+| `docs/tres_modos.md` | Los dos modos de la ventana y en qué se cumple una simulación. |
 | `docs/arreglo_reloj_exp1_exp2.md` | Nota del cambio de reloj y de las mediciones de EXP1 y EXP2. |
 | `docs/diagrams/` | Diagramas de clases, secuencia y flujos. |
 | `README.md` | Cómo instalar y lanzar. |

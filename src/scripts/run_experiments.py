@@ -24,7 +24,10 @@ from src.models.entities import CoreState
 
 
 def experimento_1_equilibrio(seed: int = 42) -> dict:
-    """Barras fijas en 0/25/50/75/100% -> buscar keff ~ 1.0."""
+    """Veinte lotes de 5000 neutrones por insercion. Elige la mas cercana a keff 1.
+
+    No usa la cola ni la poblacion visible de la ventana.
+    """
     np.random.seed(seed)
     resultados = []
     for rods in (0.0, 25.0, 50.0, 75.0, 100.0):
@@ -44,7 +47,11 @@ def experimento_1_equilibrio(seed: int = 42) -> dict:
 
 
 def experimento_2_moderacion(seed: int = 42) -> dict:
-    """Sensibilidad al tiempo de vuelo / vida media del neutrón."""
+    """Tres medias de vuelo. La vida sale de 800 exponenciales, no del lote.
+
+    La potencia de cada tramo se calcula con barras al 50 % y no depende de
+    esa media. La ventana mide otra cosa: el regimen con sesgo y escalas.
+    """
     np.random.seed(seed)
     vidas = []
     potencias = []
@@ -62,7 +69,7 @@ def experimento_2_moderacion(seed: int = 42) -> dict:
 
 
 def experimento_3_transitorio(seed: int = 7) -> dict:
-    """Inyección de neutrones y respuesta del control / SCRAM.
+    """Inyeccion de 25000 neutrones con las barras bloqueadas a 0 hasta el SCRAM.
 
     Simula un fallo temporal del bucle de control (barras bloqueadas a 0%)
     para comprobar si el pico térmico dispara la parada de emergencia.
@@ -110,7 +117,10 @@ def experimento_3_transitorio(seed: int = 7) -> dict:
 
 
 def experimento_4_flujo(seed: int = 11) -> dict:
-    """Variar flujo másico y medir eficiencia térmica -> MWe."""
+    """Caudales 10000, 14000, 18000 y 22000. La eficiencia queda en 0,33.
+
+    La potencia de referencia es calor por 0,33. No son los caudales de la ventana.
+    """
     np.random.seed(seed)
     filas = []
     for flujo in (10000.0, 14000.0, 18000.0, 22000.0):
@@ -134,6 +144,7 @@ def experimento_4_flujo(seed: int = 11) -> dict:
 
 
 def main() -> None:
+    """Escribe el JSON de esta corrida y una copia fija de la ultima."""
     from datetime import datetime
 
     from src.utils.logger import resolve_logs_root

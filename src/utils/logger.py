@@ -40,6 +40,7 @@ def resolve_logs_root() -> Path:
 
 
 def _fmt_state(state: dict[str, Any]) -> str:
+    """Una linea de telemetria: tiempo, neutrones, barras, temperatura, keff, potencia, caudal y SCRAM."""
     return (
         f"t={float(state.get('sim_time', 0)):.2f} s | "
         f"N={int(state.get('active_neutrons', 0))} | "
@@ -69,6 +70,7 @@ class SimulationLogger:
         text_every: int = 1,
         informe_every: int = 25,
     ) -> None:
+        """Abre ``logs/simulaciones/<nombre>_<fecha>/``. Si ya existe, añade un sufijo."""
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         self.run_name = run_name
         self.logs_root = resolve_logs_root()
@@ -112,21 +114,25 @@ class SimulationLogger:
         self._write_informe()
 
     def _flush(self) -> None:
+        """Vuelca el fichero de traza a disco."""
         self._handler.flush()
 
     def log_event(self, event_name: str, details: str) -> None:
+        """Hito con nombre. No se usa en cada ciclo rutinario."""
         line = f"EVENTO | {event_name} | {details}"
         self.logger.info(line)
         self._milestones.append(line)
         self._flush()
 
     def log_phase(self, title: str, details: str = "") -> None:
+        """Marca el inicio de una fase de experimento."""
         line = f"FASE | {title}" + (f" | {details}" if details else "")
         self.logger.info(line)
         self._milestones.append(line)
         self._flush()
 
     def log_decision(self, what: str, why: str) -> None:
+        """Registra un cambio de SCRAM o de modo, con el motivo."""
         line = f"DECISION | {what} | {why}"
         self.logger.info(line)
         self._milestones.append(line)

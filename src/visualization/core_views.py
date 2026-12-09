@@ -1,3 +1,5 @@
+"""Dibujo de la planta. No decide el siguiente suceso."""
+
 from __future__ import annotations
 
 from typing import Any
@@ -15,9 +17,10 @@ MAX_VISIBLE_NEUTRONS = 30
 
 
 class CoreView:
-    """Vista PWR clara: vasija, 2 barras, tuberias, electricidad y aviso de fase."""
+    """Dibujo de la planta: vasija, barras, tuberias y turbina. Lee el estado, no lo cambia."""
 
     def __init__(self, x: int = 420, y: int = 30, width: int = 820, height: int = 560) -> None:
+        """Reserva el rectangulo de la planta y el campo de puntos."""
         if pygame is None:
             raise RuntimeError("pygame no esta disponible en el entorno actual")
         self.rect = pygame.Rect(x, y, width, height)
@@ -34,6 +37,7 @@ class CoreView:
         self._display_neutrons: float | None = None
 
     def draw(self, surface: Any, state: CoreState, dt: float = 1 / 60) -> None:
+        """Pinta la vasija a partir de ``state``. ``dt`` solo anima flujo y puntos."""
         font = pygame.font.SysFont("Consolas", 15)
         font_big = pygame.font.SysFont("Consolas", 18, bold=True)
         title = font_big.render("PLANTA PWR (vista simple)", True, (230, 235, 245))

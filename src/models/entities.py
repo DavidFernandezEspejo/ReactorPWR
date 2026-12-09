@@ -21,7 +21,11 @@ class CoreState(BaseModel):
 
     @model_validator(mode="after")
     def check_scram_condition(self) -> "CoreState":
-        # Umbral de seguridad para el Suceso de Parada de Emergencia
+        """Si la temperatura pasa de 350 C, fuerza barras al 100 % y SCRAM.
+
+        Si las barras quedan por debajo del 100 %, apaga la bandera. El ciclo
+        de control vuelve a decidir el SCRAM despues de cada lote.
+        """
         if self.coolant_temp_celsius > 350.0:
             object.__setattr__(self, "control_rods_pct", 100.0)
             object.__setattr__(self, "scram_active", True)

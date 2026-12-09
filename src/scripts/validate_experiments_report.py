@@ -94,6 +94,7 @@ def run_experiment(
 
 
 def build_charts(report: dict[str, Any]) -> dict[str, Any]:
+    """Series de EXP1 a EXP4 a partir del informe ya corrido, para el HTML."""
     exp1 = report["experimentos"]["exp1"]["result"] or {}
     exp2 = report["experimentos"]["exp2"]["result"] or {}
     exp3 = report["experimentos"]["exp3"]
@@ -180,11 +181,13 @@ def charts_from_live_results(results: dict[int, dict[str, Any]]) -> dict[str, An
 
 
 def _esc(value: Any) -> str:
+    """Escapa un valor para meterlo en el HTML de las graficas."""
     text = "" if value is None else str(value)
     return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 
 def _svg_polyline(rows: list[dict[str, Any]]) -> str:
+    """Polilinea SVG de una serie numerica. No es una grafica externa."""
     if not rows:
         return ""
     keys = list(rows[0].keys())
@@ -262,6 +265,7 @@ def render_charts_html(charts: dict[str, Any]) -> str:
 
 
 def write_charts_html(charts: dict[str, Any], path: Path) -> Path:
+    """Escribe el HTML en ``path``, creando la carpeta. Otra ruta no se toca."""
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(render_charts_html(charts), encoding="utf-8")
     return path
@@ -272,6 +276,7 @@ def write_report(
     out_dir: Path | None = None,
     session_name: str | None = None,
 ) -> Path:
+    """JSON y HTML juntos. Con ``session_name``, van a ``logs/validacion/<sesion>/``."""
     from src.utils.logger import resolve_logs_root
 
     out = out_dir or (resolve_logs_root() / "validacion")
@@ -285,6 +290,7 @@ def write_report(
 
 
 def main() -> None:
+    """Corre los cuatro experimentos de la ventana y guarda el informe de esta sesion."""
     logger = SimulationLogger(
         run_name="validation_report",
         text_every=1,

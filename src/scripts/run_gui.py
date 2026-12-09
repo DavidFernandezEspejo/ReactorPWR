@@ -54,6 +54,11 @@ def _schedule_followup(
     nombre: str,
     callback: Callable[[], None],
 ) -> None:
+    """Cita el mismo suceso dentro de ``dt`` segundos de simulacion.
+
+    Si el vuelo medio sale nulo, usa el vuelo nominal de 1e-4 s para que la
+    cola no se quede en el mismo instante.
+    """
     if dt <= 0.0:
         dt = NOMINAL_MEAN_FLIGHT_S
     engine.schedule_event(dt=dt, nombre=nombre, callback=callback)
@@ -63,6 +68,7 @@ def arm_thermal_cycle(engine: EventEngine, state: CoreState) -> None:
     """El ciclo termico se cita a si mismo con el vuelo medio que acaba de medir."""
 
     def ciclo() -> None:
+        """Ejecuta un ciclo automatico y se cita de nuevo con su media de vuelo."""
         dt = apply_thermal_neutron_step(state)
         _schedule_followup(engine, dt, "CicloTermicoNeutronico", ciclo)
 
@@ -77,6 +83,7 @@ def arm_manual_cycle(engine: EventEngine, state: CoreState) -> None:
     """Mismo reloj que LIVE. Las barras las mueve el operador, no este suceso."""
 
     def paso() -> None:
+        """Ejecuta un paso manual y se cita de nuevo con su media de vuelo."""
         dt = _manual_physics_step(state)
         _schedule_followup(engine, dt, "PasoManual", paso)
 
@@ -91,6 +98,7 @@ def arm_experiment_cycle(engine: EventEngine, tour: ExperimentTour) -> None:
     """Cada tick de experimento agenda el siguiente con el vuelo de su lote."""
 
     def tick_evt() -> None:
+        """Avanza el experimento. Si termino, no deja otro suceso en la cola."""
         still = tour.tick(engine.state)
         if not still or tour.session is None:
             return
@@ -109,6 +117,7 @@ def arm_experiment_cycle(engine: EventEngine, tour: ExperimentTour) -> None:
 
 
 def _reset_live(logger: SimulationLogger) -> tuple[CoreState, EventEngine]:
+    """Estado nominal de LIVE: 24 neutrones, barras al 45 % y 290 C, sin SCRAM."""
     state = CoreState(
         active_neutrons=START_NEUTRONS,
         control_rods_pct=45.0,
@@ -135,6 +144,7 @@ def publish_experiment_charts(
 
 
 def _clear_view(dashboard: ReactorDashboard) -> None:
+    """Borra particulas y carteles al reiniciar o al cambiar de modo."""
     if dashboard.core_view is None:
         return
     dashboard.core_view.field.particles.clear()
@@ -144,6 +154,7 @@ def _clear_view(dashboard: ReactorDashboard) -> None:
 
 
 def _sync_view_from_tour(dashboard: ReactorDashboard, tour: ExperimentTour) -> None:
+    """Copia al dibujo el cartel, el color y la velocidad de flujo de la fase activa."""
     view = dashboard.core_view
     if view is None:
         return
@@ -166,7 +177,12 @@ def _sync_view_from_tour(dashboard: ReactorDashboard, tour: ExperimentTour) -> N
 
 
 def main() -> None:
-    # text_every=5: traza legible sin saturar el disco en sesiones largas.
+    """Bucle de la ventana: dibuja, lee teclas y pide como mucho un suceso por frame.
+
+    El reloj no avanza aqui. Avanza dentro de ``EventEngine.step``, a la hora
+    que el suceso tenia citada. Al salir exporta la telemetria y las graficas
+    de los experimentos que esa sesion llego a cerrar.
+    """
     logger = SimulationLogger(run_name="gui_session", text_every=5, informe_every=20)
     state, engine = _reset_live(logger)
     arm_thermal_cycle(engine, state)
@@ -394,6 +410,11 @@ def main() -> None:
 
 
 def _manual_physics_step(state: CoreState) -> float:
+    """Misma fisica y mismo SCRAM que el ciclo automatico, sin mover barras por keff.
+
+    Devuelve la media de vuelo del lote, que es el salto hasta el paso manual
+    siguiente. Las barras solo cambian por la entrada del operador o por el SCRAM.
+    """
     floor = SOURCE_NEUTRONS_SCRAM if state.scram_active else SOURCE_NEUTRONS_LIVE
     state.active_neutrons = max(min(state.active_neutrons, MAX_POPULATION), floor)
     producidos, destruidos, flight_sum, sampled = simulate_neutron_generation(

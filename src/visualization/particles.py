@@ -1,4 +1,4 @@
-"""Campo visual de neutrones chocando dentro del nucleo."""
+"""Puntos que se mueven en la vasija. Su posicion no entra en el keff."""
 
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ import numpy as np
 
 @dataclass
 class NeutronParticle:
+    """Un punto de dibujo: posicion, velocidad y vida visual. No es un neutron del lote."""
     x: float
     y: float
     vx: float
@@ -18,15 +19,21 @@ class NeutronParticle:
 
 
 class NeutronField:
-    """Representacion visual (no fisica exacta) de la poblacion neutronica."""
+    """Hasta 30 puntos. Siguen a la poblacion visible y rebotan en la vasija.
+
+    Una colision con el dibujo del combustible puede encender un destello.
+    Eso no produce neutrones en el modelo.
+    """
 
     def __init__(self, max_particles: int = 30) -> None:
+        """Lista vacia de puntos y un generador propio, distinto del de la fisica."""
         self.max_particles = max_particles
         self.particles: list[NeutronParticle] = []
         self._rng = np.random.default_rng(7)
         self.fission_flashes: list[tuple[float, float, float]] = []
 
     def sync_population(self, target: int, bounds: tuple[float, float, float, float]) -> None:
+        """Iguala el numero de puntos al de neutrones visibles, sin pasar del tope."""
         target = int(max(0, min(self.max_particles, target)))
         left, top, right, bottom = bounds
         while len(self.particles) < target:
@@ -50,6 +57,11 @@ class NeutronField:
         scram_active: bool,
         keff: float,
     ) -> None:
+        """Mueve los puntos durante ``dt`` segundos de dibujo y descarta los que tocan una barra.
+
+        ``dt`` es el del frame, no el reloj de simulacion. La velocidad visual
+        sube si el keff del estado pasa de 1,05 y baja con SCRAM.
+        """
         left, top, right, bottom = bounds
         speed_boost = 1.35 if keff > 1.05 else (0.55 if scram_active or keff < 0.95 else 1.0)
         alive: list[NeutronParticle] = []

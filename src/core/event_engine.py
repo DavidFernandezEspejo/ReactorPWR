@@ -26,6 +26,7 @@ class EventEngine:
     def __init__(
         self, state: CoreState, logger: SimulationLogger | None = None
     ) -> None:
+        """Cola vacia y reloj a cero. El primer suceso lo cita quien arranca el modo."""
         self.state = state
         self.reloj_global_t: float = 0.0
         self._event_counter: int = 0
@@ -58,7 +59,11 @@ class EventEngine:
         self.event_queue.clear()
 
     def step(self) -> bool:
-        """Procesar el siguiente suceso más cercano en el tiempo."""
+        """Salta el reloj a la hora del suceso mas proximo y lo ejecuta.
+
+        Devuelve False si la cola esta vacia. Los ciclos rutinarios no dejan
+        una linea EVENTO: solo el estado. El callback es quien cita el siguiente.
+        """
         if not self.event_queue:
             return False
 

@@ -1,4 +1,4 @@
-"""Tour de experimentos: se construyen en vivo sobre la simulacion."""
+"""Recorrido EXP1-4 de la ventana. Delega la fisica en ``LiveExperimentSession``."""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ from src.visualization.live_experiments import LiveExperimentSession
 
 @dataclass
 class ExperimentStep:
+    """Ficha de un experimento: titulo, objetivo, metodo y resultado cuando termina."""
     index: int
     title: str
     goal: str
@@ -21,6 +22,7 @@ class ExperimentStep:
 
 @dataclass
 class ExperimentTour:
+    """Cual experimento esta activo y como se pasa al siguiente."""
     steps: list[ExperimentStep] = field(default_factory=list)
     current: int = 0
     finished: bool = False
@@ -28,6 +30,7 @@ class ExperimentTour:
 
     @classmethod
     def build(cls) -> ExperimentTour:
+        """Las cuatro fichas, en orden, todavia sin sesion de fisica."""
         return cls(
             steps=[
                 ExperimentStep(
@@ -59,11 +62,13 @@ class ExperimentTour:
 
     @property
     def active(self) -> ExperimentStep | None:
+        """Ficha en curso. None si el recorrido ya termino."""
         if self.finished or not self.steps:
             return None
         return self.steps[self.current]
 
     def start_current(self, state: CoreState) -> ExperimentStep:
+        """Arranca la sesion de fisica del experimento seleccionado."""
         step = self.steps[self.current]
         step.status = "running"
         step.result = None
@@ -102,10 +107,12 @@ class ExperimentTour:
         return still
 
     def can_advance(self) -> bool:
+        """True cuando el experimento activo ya tiene resultado y queda alguno despues."""
         active = self.active
         return active is not None and active.status == "done" and not self.finished
 
     def advance_and_start(self, state: CoreState) -> ExperimentStep | None:
+        """Pasa a la ficha siguiente y la arranca. None si ya era la cuarta."""
         if self.current >= len(self.steps) - 1:
             self.finished = True
             self.session = None
@@ -114,6 +121,7 @@ class ExperimentTour:
         return self.start_current(state)
 
     def summarize_result(self, step: ExperimentStep) -> list[str]:
+        """Lineas de conclusion segun el experimento: keff, vida, SCRAM o caudal."""
         r = step.result or {}
         if step.index == 1:
             best = r.get("insercion_mas_cercana_a_critico", {})
@@ -148,6 +156,7 @@ class ExperimentTour:
         return lines or ["Sin resultados"]
 
     def panel_lines(self) -> list[str]:
+        """Texto del panel: marcas de los cuatro y el detalle del que esta en curso."""
         lines: list[str] = []
         for step in self.steps:
             mark = {"pending": "[ ]", "running": "[>]", "done": "[x]"}.get(

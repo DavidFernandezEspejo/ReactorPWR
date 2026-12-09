@@ -117,7 +117,7 @@ Una sesión nueva no sustituye los ficheros de otra. El contenido de `logs/` no 
 - Resumen: `docs/spec_summary.md`
 - Trazabilidad requisito–código: `docs/traceability.md`
 - Mapa de ejecución: `docs/como_corre_la_aplicacion.md`
-- LIVE, experimentos y validación: `docs/tres_modos.md`
+- Los dos modos y qué es una simulación aquí: `docs/tres_modos.md`
 - Reloj y mediciones de EXP1 y EXP2: `docs/arreglo_reloj_exp1_exp2.md`
 - Arquitectura de eventos: `docs/arquitectura_orientada_a_eventos.md`
 - Temario y código: `docs/teoria_modulos_vs_codigo.md`
