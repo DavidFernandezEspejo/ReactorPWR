@@ -46,9 +46,28 @@ La correspondencia siguiente usa [`especificacion_actualizada.md`](especificacio
 - Componentes de ejecución: `docs/diagrams/structural/puml/runtime_components.puml`
 - Dependencias: `docs/diagrams/structural/puml/module_dependencies.puml`
 
+## Dos recorridos de los experimentos
+
+La especificación vigente describe la ventana.
+
+| | Ventana (`live_experiments.py`) | Consola (`run_experiments.py`) |
+|---|---|---|
+| Reloj | Media de vuelo del lote, vía `EventEngine` | Sin cola |
+| EXP1 | Cociente acumulado del lote del núcleo | 20 lotes de 5000 neutrones por inserción |
+| EXP2 | Vuelos de ese lote. Régimen: τ 2e-4 / 1e-4 / 5e-5, sesgo −22 / 0 / +22, escalas 0,75 / 1 / 1,40 | Muestra aparte de 800 vuelos. El vuelo no cambia la potencia de ese script |
+| EXP3 | Barras al 0 % e inyección sobre la población visible, hasta el SCRAM | Inyección de 25000 neutrones, barras bloqueadas a 0 hasta el SCRAM |
+| EXP4 | Caudales 9000, 14000, 18000 y 24000 | Caudales 10000, 14000, 18000 y 22000. Eficiencia fija 0,33 |
+
+## Qué comprueban las pruebas
+
+- El Monte Carlo del núcleo (`tests/validation/test_montecarlo_physics.py`) compara el `keff` medio de lotes grandes con `3 × p_fisión`, la bajada al insertar barras, la supercriticidad con barras fuera y la subcriticidad con SCRAM.
+- El informe de la ventana (`tests/validation/test_live_experiments_report.py`) exige cinco inserciones con `keff` decreciente, el régimen rico de EXP2 por encima del pobre, el SCRAM de EXP3 con decaimiento, y los cuatro caudales de la ventana con potencia positiva. No exige que la temperatura de EXP4 baje con el caudal.
+- El runner de consola (`tests/integration/test_experiments_runner.py`) exige una inserción a menos de 0,2 de `keff = 1`, vida media y potencia positivas en EXP2, el disparo de EXP3, y eficiencia 0,33 en los cuatro caudales de consola.
+
 ## Límites del modelo
 
 1. El modelo es académico. No reproduce una central.
 2. El neutrón no es una entidad con su propio suceso de colisión. El vuelo de cada neutrón del lote se sortea en el ciclo, y la media cita el ciclo siguiente.
-3. `src/scripts/run_experiments.py` recorre los cuatro experimentos con otro bucle y otras muestras. La ventana y el informe live usan el lote del núcleo.
-4. Los ejecutables de `dist/` son artefactos locales de empaquetado y no se versionan.
+3. La población visible tiene suelo (12 en operación, 4 con SCRAM), techo 40 y un cambio máximo de 2 neutrones por ciclo. El calor de la ventana usa 780 por fisión y la potencia es `producidos × 1,6` (× 0,12 con SCRAM).
+4. `src/scripts/run_experiments.py` recorre los cuatro experimentos con otro bucle y otras muestras. La ventana y el informe live usan el lote del núcleo.
+5. Los ejecutables de `dist/` son artefactos locales de empaquetado y no se versionan.

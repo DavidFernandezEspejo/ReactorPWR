@@ -2,6 +2,12 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class CoreState(BaseModel):
+    """Estado de un instante: tiempo, neutrones, barras, caudal, temperatura, keff, potencia y SCRAM.
+
+    Si la temperatura asignada supera 350 C, el propio estado fuerza las barras
+    al 100 % y activa el SCRAM. El suelo, el techo y el paso de la poblacion
+    los aplica el ciclo, no este modelo.
+    """
     model_config = ConfigDict(validate_assignment=True)
 
     sim_time: float = Field(default=0.0, ge=0.0)

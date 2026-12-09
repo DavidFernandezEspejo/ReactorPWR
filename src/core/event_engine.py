@@ -1,3 +1,10 @@
+"""Cola de sucesos y reloj.
+
+``step`` salta el reloj a la hora del suceso mas proximo y lo ejecuta. El
+callback, al terminar, cita el siguiente. El salto es la media de vuelo del
+lote, no un paso fijo de la ventana.
+"""
+
 import heapq
 from collections.abc import Callable
 

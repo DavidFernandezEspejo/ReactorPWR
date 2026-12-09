@@ -1,4 +1,13 @@
-"""Bucle de control térmico-neutrónico compartido por GUI y experimentos."""
+"""Ciclo termico-neutronico del modo automatico.
+
+La poblacion visible no sigue el keff sin limite: suelo 12 en operacion y 4
+con SCRAM, techo 40 y cambio maximo de 2 neutrones por ciclo. El keff es el
+cociente del lote y no sufre ese recorte.
+
+Por encima de 350 C las barras pasan al 100 %. Por debajo de 318 C el SCRAM
+se libera y las barras vuelven al 55 %. Entre 0,97 y 1,03 no se mueven. Este
+lazo no modifica el caudal: el caudal es entrada del escenario.
+"""
 
 from __future__ import annotations
 

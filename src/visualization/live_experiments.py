@@ -1,4 +1,13 @@
-"""Experimentos del PDF ejecutados en vivo, con narrativa visual clara."""
+"""Experimentos 1 a 4 de la ventana.
+
+EXP1 fija las barras en 0, 25, 50, 75 y 100 % y archiva el keff acumulado
+del lote. EXP2 deja las barras al 45 % y recorre tres regimenes: media de
+vuelo 2e-4, 1e-4 y 5e-5 s, sesgo de insercion -22, 0 y +22 puntos, y escalas
+de calor y de potencia 0,75, 1,00 y 1,40. El tiempo de vuelo no cambia la
+probabilidad de fision. EXP3 mantiene las barras al 0 % hasta el SCRAM por
+temperatura y luego recupera hacia el 45 %. EXP4 recorre los caudales 9000,
+14000, 18000 y 24000 con las barras al 45 %.
+"""
 
 from __future__ import annotations
 

@@ -48,7 +48,7 @@ No es un tercer modo de la ventana. Es una comprobación que se lanza con pytest
 Hace dos recorridos distintos de los mismos cuatro experimentos:
 
 1. Un script calcula los números del enunciado en bucles (barras, vida media, transitorio, caudal) y escribe un JSON. No usa la lista de sucesos ni el reloj.
-2. Otro script repite el guion de la ventana (el mismo que EXP1–4) con un bucle y una semilla fija, y comprueba cosas que tienen que seguir siendo ciertas: los cuatro terminan, en EXP1 más barras dan menos `keff`, en EXP2 la moderación desvía potencia y temperatura, en EXP3 hay SCRAM. También escribe el informe y las gráficas.
+2. Otro script repite el guion de la ventana (el mismo que EXP1–4) con un bucle y una semilla fija. Comprueba que los cuatro terminan, que en EXP1 el `keff` baja al insertar barras, que en EXP2 el régimen rico queda por encima del pobre en `keff` y potencia, y que en EXP3 hay SCRAM y la población posterior no supera la del disparo. EXP4 comprueba los cuatro caudales y potencia positiva. No comprueba que la temperatura baje al subir el caudal. El informe y las gráficas quedan en `logs/validacion/<sesión>/`.
 
 Si alguien cambia la física y esas afirmaciones dejan de cumplirse, el test sale en rojo. La ventana, en cambio, no fija semilla: cada ejecución es otra muestra del mismo modelo.
 

@@ -1,4 +1,9 @@
-"""Aplicacion principal: PWR simple + experimentos en vivo."""
+"""Ventana del simulador.
+
+LIVE automatico, el paso manual y los experimentos 1 a 4 avanzan por
+``EventEngine``. Al terminar, el suceso se cita otra vez con la media de
+vuelo del lote. ``FRAME_GATE_S`` (0,2 s) solo limita a un suceso por frame.
+"""
 
 from __future__ import annotations
 

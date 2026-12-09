@@ -93,7 +93,7 @@ $env:PYTHONPATH = (Get-Location).Path
 python src/scripts/run_experiments.py
 ```
 
-Salida: `logs/experimentos/resultados_experimentos.json`.
+Salida de esa corrida: `logs/experimentos/pdf_runner_<fecha>/resultados_experimentos.json`. También deja una copia en `logs/experimentos/resultados_experimentos.json`. Esos caudales y esa vida media no son los de la ventana. La diferencia está en `docs/traceability.md`.
 
 ## Registros de una sesión
 
@@ -101,7 +101,7 @@ Cada arranque de la ventana crea una carpeta con el nombre de la sesión:
 
 - `logs/simulaciones/<sesión>/`: traza, informe y telemetría
 - `logs/experimentos/<sesión>/expN.json`: resultado al cerrar cada experimento
-- `logs/validacion/<sesión>/graficas_validacion.html`: gráficas de esa sesión
+- `logs/validacion/<sesión>/`: `graficas_validacion.html` de la ventana, o `report_experimentos.json` y el HTML cuando el informe lo lanza el script de validación
 
 Una sesión nueva no sustituye los ficheros de otra. El contenido de `logs/` no se versiona.
 

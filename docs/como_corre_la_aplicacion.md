@@ -70,7 +70,7 @@ No abren la ventana y no pasan por `EventEngine`, salvo el test que construye un
 
 | Archivo | Función |
 |---|---|
-| `src/scripts/run_experiments.py` | Los 4 experimentos del PDF como bucles de números. Escribe `logs/experimentos/resultados_experimentos.json`. Sin cola y sin reloj. Lo usa el CI y se puede lanzar a mano. |
+| `src/scripts/run_experiments.py` | Los 4 experimentos como bucles de números, sin cola y sin reloj. EXP2 mide 800 vuelos aparte, EXP3 inyecta 25000 neutrones y EXP4 usa los caudales 10000, 14000, 18000 y 22000. Escribe `logs/experimentos/pdf_runner_<fecha>/resultados_experimentos.json` y una copia en `logs/experimentos/resultados_experimentos.json`. Lo usa el CI y se puede lanzar a mano. No es el modelo de la ventana. |
 | `src/scripts/validate_experiments_report.py` | `run_experiment` / `main` repiten el tour de `live_experiments.py` con un `for` y `session.tick`, sin encolar. `main` escribe `logs/validacion/<sesión>/report_experimentos.json` y el HTML de esa misma carpeta. La ventana solo reutiliza las funciones de gráficas y las guarda en la sesión de la interfaz. |
 | `src/scripts/read_pdf_spec.py` | Lee el PDF de la especificación y saca texto. Comprobación del CI, no del simulador. |
 | `tests/unit/` | Pruebas de una pieza: física, motor, logger, panel, dibujo. |

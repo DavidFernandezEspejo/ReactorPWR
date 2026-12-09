@@ -1,4 +1,9 @@
-"""Ejecuta los 4 experimentos live y escribe mediciones reales + resumen."""
+"""Informe de los experimentos de la ventana, sin abrir la interfaz.
+
+``main`` escribe ``logs/validacion/<sesion>/report_experimentos.json`` y
+``graficas_validacion.html`` en esa misma carpeta. Una sesion nueva no
+sustituye el informe de otra.
+"""
 
 from __future__ import annotations
 

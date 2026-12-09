@@ -125,12 +125,16 @@ jobs:
         run: |
           mkdir -p logs/validacion logs/simulaciones
           python -m src.scripts.validate_experiments_report
-          test -f logs/validacion/report_experimentos.json
+          report=$(find logs/validacion -name report_experimentos.json | head -n 1)
+          test -n "$report"
+          test -f "$(dirname "$report")/graficas_validacion.html"
+          echo "Informe: $report"
           echo "--- Resumen charts ---"
-          python - <<'PY'
+          python - "$report" <<'PY'
           import json
+          import sys
           from pathlib import Path
-          report = json.loads(Path("logs/validacion/report_experimentos.json").read_text(encoding="utf-8"))
+          report = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
           for idx in (1, 2, 3, 4):
               exp = report["experimentos"][f"exp{idx}"]
               print(f"EXP{idx}: status={exp['status']} result_keys={list((exp.get('result') or {}).keys())}")

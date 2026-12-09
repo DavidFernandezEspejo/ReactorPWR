@@ -1,3 +1,11 @@
+"""Sorteo del lote neutronico y balance termico de referencia.
+
+Un ciclo pide, para cada neutron del lote, una interaccion (fision, captura
+o fuga) y un tiempo de vuelo exponencial. La fision cuenta 3 neutrones nuevos
+y destruye el incidente. El tiempo de vuelo no entra en las probabilidades:
+solo alimenta la vida media y el salto de reloj del suceso siguiente.
+"""
+
 from typing import Any
 
 import numpy as np
@@ -142,7 +150,11 @@ def calculate_keff(producidos: int, destruidos: int) -> float:
 def estimate_mean_neutron_lifetime(
     sample_size: int = 1000, mean_flight_s: float = 1e-4
 ) -> float:
-    """Tiempo medio de vuelo entre colisiones (Experimento 2 / cuestión 2)."""
+    """Media de una muestra exponencial aparte del lote de la ventana.
+
+    La usa el runner de consola. La ventana mide la vida media con los vuelos
+    de ``simulate_neutron_generation``.
+    """
     if sample_size <= 0:
         return 0.0
     flights = np.random.exponential(mean_flight_s, size=sample_size)

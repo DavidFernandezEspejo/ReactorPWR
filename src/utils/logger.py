@@ -53,10 +53,13 @@ def _fmt_state(state: dict[str, Any]) -> str:
 
 
 class SimulationLogger:
-    """Trazabilidad por carpeta: execution.log + informe + telemetria.
+    """Trazabilidad por carpeta: execution.log, informe y telemetria.
 
-    El registro se actualiza solo tras cada iteracion (estado) y en hitos.
-    El tono es academico e impersonal: sin segunda persona ni imperativos.
+    La sesion vive en ``logs/simulaciones/<nombre>/``. El JSON de un
+    experimento cerrado va a ``logs/experimentos/<la misma carpeta>/``.
+    Las graficas van a ``logs/validacion/<la misma carpeta>/``.
+    Otra sesion, aunque arranque en el mismo segundo, recibe un sufijo
+    y no pisa estos ficheros.
     """
 
     def __init__(

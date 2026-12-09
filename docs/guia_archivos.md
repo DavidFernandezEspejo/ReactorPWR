@@ -475,11 +475,13 @@ Cada llamada:
 Cuatro funciones independientes (PDF runner, sin pygame):
 
 1. **Exp1:** para cada % de barras, 20 lotes MC de 5000 neutrones → keff medio → elige el más cerca de 1.
-2. **Exp2:** tres `mean_flight`, vida media exponencial + una potencia de referencia.
-3. **Exp3:** estado con barras 0 %, inyección de N en el step 8, bucle `apply_thermal_neutron_step`, fuerza barras 0 hasta SCRAM; mide step de trip y si N decrece después.
-4. **Exp4:** varios flujos → T y MWe y eficiencia ≈ 0.33.
+2. **Exp2:** tres medias de vuelo. La vida media sale de 800 exponenciales aparte del lote. La potencia de cada tramo no depende de esa media.
+3. **Exp3:** barras al 0 %, inyección de 25000 neutrones en el paso 8, barras bloqueadas hasta el SCRAM.
+4. **Exp4:** caudales 10000, 14000, 18000 y 22000. La eficiencia queda en 0,33.
 
-`main()` escribe JSON timestampado bajo `logs/experimentos/` + copia `resultados_experimentos.json`.
+No es el recorrido de la ventana. La ventana usa la vida media del lote, una inyección sobre la población visible y los caudales 9000, 14000, 18000 y 24000.
+
+`main()` escribe `logs/experimentos/pdf_runner_<fecha>/resultados_experimentos.json` y copia el mismo JSON en `logs/experimentos/resultados_experimentos.json`.
 
 ## `src/scripts/validate_experiments_report.py`
 
@@ -530,7 +532,8 @@ Si falla lint, no llega a la validación grande.
 | `docs/mod_*.pdf` | Apuntes asignatura |
 | `docs/teoria_modulos_vs_codigo.md` | Temario ↔ código |
 | `docs/arquitectura_orientada_a_eventos.md` | Por qué es DES |
-| `docs/plan_manana_develop2.md` | Plan iteración 2 |
+| `docs/especificacion_actualizada.md` | Especificación vigente |
+| `docs/traceability.md` | Requisito, código y qué comprueba cada prueba |
 | `assets/reactorpwr.ico` | Icono exe |
 | `logs/simulaciones/...` | Suite por sesión |
 | `logs/experimentos/...` | Runner PDF |
@@ -538,7 +541,7 @@ Si falla lint, no llega a la validación grande.
 
 ---
 
-# 13. Guion express si te pierdes
+# 13. Recorrido corto del código
 
 1. **Estado** → `entities.py`  
 2. **Evento / cola / reloj** → `base_event.py` + `event_engine.py`  

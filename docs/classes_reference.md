@@ -39,21 +39,25 @@ Este documento describe las clases Python del repositorio. La especificación de
   - `reloj_global_t`: tiempo global del motor.
   - `event_queue`: heap con eventos pendientes.
 - **Metodos principales:**
-  - `schedule_event(dt, nombre, callback, **kwargs)`: programa eventos en `t + dt`.
-  - `step()`: procesa el siguiente evento, actualiza `state.sim_time` y registra trazas.
+  - `schedule_event(dt, nombre, callback, **kwargs)`: cita un suceso en `reloj + dt`. En la ventana, `dt` es la media de vuelo del lote.
+  - `step()`: toma el suceso más próximo, pone el reloj en su hora y ejecuta el callback.
+  - `clear()`: vacía la cola al cambiar de modo.
 
 ## 4) `SimulationLogger` (`src/utils/logger.py`)
 
 - **Tipo:** utilidad de persistencia y trazabilidad.
 - **Responsabilidad:** registrar eventos de ejecucion y exportar telemetria en JSON.
 - **Comportamiento:**
-  - Crea una carpeta por ejecucion (`logs/simulaciones/<run_name>_<timestamp>`).
-  - Guarda log textual en `execution.log`.
-  - Acumula snapshots de estado en `telemetry_history`.
+  - Crea una carpeta por ejecucion (`logs/simulaciones/<run_name>_<timestamp>`). Si esa carpeta ya existe, añade un sufijo.
+  - Guarda `execution.log`, el informe y la telemetría en esa carpeta.
+  - Al cerrar un experimento, escribe `logs/experimentos/<la misma carpeta>/expN.json`.
+  - Las gráficas de la sesión van a `logs/validacion/<la misma carpeta>/graficas_validacion.html`.
 - **Metodos principales:**
   - `log_event(event_name, details)`.
   - `log_state(state_dict)`.
   - `export_telemetry()`.
+  - `export_experiment_summary(index, result)`.
+  - `validation_charts_path()`.
 
 ## 5) `ReactorDashboard` (`src/visualization/dashboard.py`)
 
@@ -91,14 +95,5 @@ Este documento describe las clases Python del repositorio. La especificación de
   - define el suceso termico-neutronico;
   - itera hasta completar tiempo o cierre de ventana.
 
-## Continuidad prevista de clases (siguientes iteraciones)
-
-- `CoreState`: se mantiene como contrato principal de estado para simulacion y visualizacion.
-- `Evento`: se mantiene para desacoplar cada suceso discreto y permitir nuevos eventos (fallos, mantenimiento, escenarios).
-- `EventEngine`: se mantiene como orquestador central del reloj discreto.
-- `SimulationLogger`: se mantiene para trazabilidad academica y analisis post-ejecucion.
-- `ReactorDashboard`: se mantiene como interfaz operacional base para demos y validacion visual.
-- `CoreView`: se mantiene como componente grafico reutilizable dentro del dashboard.
-
-No hay clases candidatas a eliminar en el estado actual; todas tienen uso operativo o de extensibilidad directa.
+Los diagramas de `docs/diagrams/` dibujan estas mismas clases y el flujo de un `step`. El salto de reloj concreto, la media de vuelo, está en `run_gui.py` y en `control_loop.py`, no en el dibujo.
 

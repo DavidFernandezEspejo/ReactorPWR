@@ -1,4 +1,11 @@
-"""Runner de los 4 experimentos definidos en la especificación PDF."""
+"""Runner de consola de los cuatro experimentos. No es el modelo de la ventana.
+
+No usa la cola de sucesos. EXP2 mide la vida media con una muestra aparte de
+800 vuelos. EXP3 inyecta 25000 neutrones. EXP4 usa los caudales 10000, 14000,
+18000 y 22000, y la eficiencia queda en 0,33 porque la potencia de referencia
+es calor por 0,33. La ventana usa otros caudales y la vida media del lote
+simulado. Lo llama la integracion continua.
+"""
 
 from __future__ import annotations
 
